@@ -1,0 +1,1 @@
+'use client';export default function ErrorPage({reset}:{reset:()=>void}){return <main className="status-page"><span>!</span><p className="eyebrow">Something shifted</p><h1>The page could not<br/><em>take shape.</em></h1><p>Please try once more.</p><button className="primary-cta" onClick={reset}>Try again <span>↗</span></button></main>}
