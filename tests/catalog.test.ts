@@ -1,4 +1,6 @@
-import test from'node:test';import assert from'node:assert/strict';import{formatTHB,products}from'../lib/catalog.ts';import{canTransition}from'../lib/order.ts';
+import test from'node:test';import assert from'node:assert/strict';import{formatTHB,getConfiguredPrice,products}from'../lib/catalog.ts';import{canTransition}from'../lib/order.ts';
 test('catalog has unique IDs, slugs and SKUs-ready variants',()=>{assert.equal(new Set(products.map(p=>p.id)).size,products.length);assert.equal(new Set(products.map(p=>p.slug)).size,products.length);for(const p of products){assert.ok(p.price>0);assert.ok(p.colors.length>0);assert.match(p.leadTime,/Ships in/)}});
 test('formats whole-baht prices',()=>assert.match(formatTHB(4250),/4,250/));
+test('configured products calculate surcharges without mutating base price',()=>{const pivot=products.find(p=>p.id==='pivot')!;assert.equal(getConfiguredPrice(pivot,{}),8900);assert.equal(getConfiguredPrice(pivot,{configuration:'twin',finish:'satin'}),10050);assert.equal(pivot.price,8900)});
+test('pivot exposes the modular system and required configuration choices',()=>{const pivot=products.find(p=>p.id==='pivot')!;assert.deepEqual(pivot.experience?.modular,['Base','Joint','Arm','Shade','Light']);assert.deepEqual(pivot.options?.map(option=>option.key),['configuration','cord','finish'])});
 test('order state transitions reject impossible jumps',()=>{assert.equal(canTransition('paid','in_production'),true);assert.equal(canTransition('paid','shipped'),false);assert.equal(canTransition('refunded','paid'),false)});

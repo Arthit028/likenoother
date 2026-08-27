@@ -1,12 +1,23 @@
 export type ColorOption = { name: string; value: string };
+export type ConfigChoice = { name: string; value: string; surcharge?: number };
+export type ConfigOption = { key: string; label: string; choices: ConfigChoice[] };
+export type ProductExperience = {
+  concept: string;
+  designer: string;
+  modular?: string[];
+  process: string[];
+  technical: string[];
+};
 export type Product = {
   id: string; slug: string; name: string; category: 'Lighting' | 'Objects';
   price: number; description: string; short: string; colors: ColorOption[];
   leadTime: string; featured?: boolean; isNew?: boolean; shape: string;
-  dimensions: string; material: string; specifications: string[];
+  dimensions: string; material: string; specifications: string[]; sku?: string;
+  options?: ConfigOption[]; experience?: ProductExperience;
 };
 
 export const products: Product[] = [
+  { id:'pivot',slug:'pivot-modular-lamp',name:'Pivot Modular Lamp',category:'Lighting',price:8900,featured:true,isNew:true,shape:'pivot',leadTime:'Ships in 14–18 days',short:'The kinetic sculpture that happens to be a lamp.',description:'Pivot is a modular light that changes with the room. Rotate the arm, choose a shade, and build a configuration that feels entirely yours.',colors:[{name:'Signal Red',value:'#b21f35'},{name:'Butter',value:'#f2b521'},{name:'Chalk',value:'#e9e5da'}],dimensions:'W 58 × D 32 × H 48 cm',material:'Plant-based PLA biopolymer and powder-coated steel',specifications:['Integrated warm LED','220–240V','2 m fabric cord','Inline dimmer'],sku:'LNO-PIVOT-001',options:[{key:'configuration',label:'Configuration',choices:[{name:'Low arc',value:'low'},{name:'High arc',value:'high',surcharge:450},{name:'Twin arm',value:'twin',surcharge:900}]},{key:'cord',label:'Cord',choices:[{name:'Charcoal textile',value:'charcoal'},{name:'Natural textile',value:'natural'}]},{key:'finish',label:'Finish',choices:[{name:'Soft matte',value:'matte'},{name:'Satin',value:'satin',surcharge:250}]}],experience:{concept:'The kinetic sculpture that happens to be a lamp.',designer:'Likenoother Studio',modular:['Base','Joint','Arm','Shade','Light'],process:['Digital form','Printed to order','Finished by hand','Tested in Bangkok'],technical:['Integrated 2700K LED','Dimmable inline control','Thai 220–240V electrical set','Two-year lighting warranty']}},
   { id:'orbit',slug:'orbit-table-lamp',name:'Orbit Table Lamp',category:'Lighting',price:4250,featured:true,isNew:true,shape:'orbit',leadTime:'Ships in 10–14 days',short:'A soft dome of light balanced on a slender stem.',description:'Orbit turns a familiar silhouette into a tactile study of proportion. Its broad shade casts warm, indirect light while the visible print lines give every piece a quiet rhythm.',colors:[{name:'Signal Red',value:'#b72b35'},{name:'Butter',value:'#f2b521'},{name:'Chalk',value:'#e9e5da'}],dimensions:'Ø 32 × H 43 cm',material:'Plant-based PLA biopolymer',specifications:['E27 LED bulb included','220–240V','2 m fabric cord','Inline dimmer'] },
   { id:'pleat',slug:'pleat-table-lamp',name:'Pleat Table Lamp',category:'Lighting',price:3650,featured:true,shape:'pleat',leadTime:'Ships in 7–10 days',short:'Deep folds that turn printed layers into warm texture.',description:'Pleat is built from a repeating radial fold that catches daylight when off and diffuses a gentle glow when on. Compact enough for a bedside table, expressive enough for the room.',colors:[{name:'Deep Blue',value:'#07566d'},{name:'Chalk',value:'#e9e5da'},{name:'Charcoal',value:'#292929'}],dimensions:'Ø 24 × H 31 cm',material:'Recycled PLA blend',specifications:['E14 LED bulb included','220–240V','1.8 m fabric cord','Touch switch'] },
   { id:'halo',slug:'halo-floor-lamp',name:'Halo Floor Lamp',category:'Lighting',price:7950,featured:true,shape:'halo',leadTime:'Ships in 14–18 days',short:'A tall architectural light with a floating luminous ring.',description:'Halo draws a clean vertical line through the room, ending in a wide luminous ring. The shade is printed as one continuous spiral for an even, glare-free glow.',colors:[{name:'Chalk',value:'#e9e5da'},{name:'Signal Red',value:'#b72b35'}],dimensions:'Ø 38 × H 145 cm',material:'Plant-based PLA and powder-coated steel',specifications:['Integrated warm LED','220–240V','Foot dimmer','Replaceable light module'] },
@@ -25,3 +36,6 @@ export const journal = [
 
 export const formatTHB = (amount:number) => new Intl.NumberFormat('en-TH',{style:'currency',currency:'THB',maximumFractionDigits:0}).format(amount);
 export const findProduct = (slug:string) => products.find((p)=>p.slug===slug);
+export function getConfiguredPrice(product:Product, selections:Record<string,string>={}){
+  return product.price + (product.options||[]).reduce((total,option)=>total+(option.choices.find(choice=>choice.value===selections[option.key])?.surcharge||0),0);
+}

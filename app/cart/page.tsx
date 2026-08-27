@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { products, formatTHB } from '@/lib/catalog';
+import { products, formatTHB, getConfiguredPrice } from '@/lib/catalog';
 import { ProductVisual } from '@/components/product-visual';
 import { useStore } from '@/components/store-provider';
 
@@ -15,8 +15,7 @@ export default function CartPage() {
   const total = store.items.reduce(
     (sum, item) =>
       sum +
-      (products.find((product) => product.id === item.productId)?.price || 0) *
-        item.quantity,
+      (products.find((product) => product.id === item.productId) ? getConfiguredPrice(products.find((product) => product.id === item.productId)!, item.options) : 0) * item.quantity,
     0,
   );
 
@@ -76,14 +75,14 @@ export default function CartPage() {
                 product.colors.find((candidate) => candidate.name === item.color) ||
                 product.colors[0];
               return (
-                <article key={`${product.id}-${item.color}`}>
+                <article key={`${product.id}-${item.color}-${JSON.stringify(item.options || {})}`}>
                   <ProductVisual shape={product.shape} color={color.value} />
                   <div>
                     <p>{product.category}</p>
                     <Link href={`/products/${product.slug}`}>
                       <h2>{product.name}</h2>
                     </Link>
-                    <span>{item.color}</span>
+                    <span>{item.color}{item.options && Object.keys(item.options).length ? ` · ${Object.values(item.options).join(' · ')}` : ''}</span>
                     <small>{product.leadTime}</small>
                     <div className="quantity">
                       <button onClick={() => store.update(index, item.quantity - 1)}>−</button>
@@ -92,7 +91,7 @@ export default function CartPage() {
                     </div>
                   </div>
                   <aside>
-                    <b>{formatTHB(product.price * item.quantity)}</b>
+                    <b>{formatTHB(getConfiguredPrice(product, item.options) * item.quantity)}</b>
                     <button onClick={() => store.remove(index)}>Remove</button>
                   </aside>
                 </article>
