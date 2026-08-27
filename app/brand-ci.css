@@ -1,5 +1,5 @@
 /* Likenoother brand CI overrides. Product colors remain free to vary by collection. */
-::selection { background:var(--red); color:white; }
+::selection { background:var(--yellow); color:var(--ink); }
 
 html,body,button,input,select,textarea { font-family:var(--font-sans); }
 body,p,a,button,input,select,textarea,small,span,dd { font-weight:400; }
