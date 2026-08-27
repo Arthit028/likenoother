@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { DM_Sans, Instrument_Serif } from 'next/font/google';
+import { Inter, Instrument_Serif } from 'next/font/google';
 import { StoreProvider } from '@/components/store-provider';
 import { SiteFooter, SiteHeader } from '@/components/site-shell';
 import './globals.css';
+import './brand-ci.css';
 
-const sans=DM_Sans({variable:'--font-sans',subsets:['latin']});
+const sans=Inter({variable:'--font-sans',subsets:['latin']});
 const serif=Instrument_Serif({variable:'--font-serif',subsets:['latin'],weight:'400'});
 const origin=process.env.NEXT_PUBLIC_SITE_URL||'https://likenother.com';
 export const metadata:Metadata={metadataBase:new URL(origin),title:{default:'Likenoother — Sculptural objects, printed slowly',template:'%s — Likenoother'},description:'Made-to-order 3D printed lighting and objects, designed and made in Bangkok.',openGraph:{title:'LIKENOTHER',description:'Sculptural objects, printed slowly.',images:[{url:'/og.png',width:1200,height:630,alt:'Likenoother sculptural red lamp'}]},twitter:{card:'summary_large_image',title:'LIKENOTHER',description:'Sculptural objects, printed slowly.',images:['/og.png']}};

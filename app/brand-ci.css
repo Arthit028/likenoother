@@ -1,0 +1,30 @@
+/* Likenoother brand CI overrides. Product colors remain free to vary by collection. */
+::selection { background:var(--red); color:white; }
+
+.footer-top h2 em { color:var(--red); }
+.footer-brand { display:flex; align-items:end; justify-content:space-between; border-top:1px solid #ffffff44; padding-top:35px; }
+.footer-brand img { width:clamp(130px,16vw,220px); height:auto; background:var(--paper); transform:rotate(-2deg); }
+.footer-brand p { font-family:var(--font-serif); font-size:clamp(24px,3vw,42px); line-height:1.05; text-align:right; }
+
+.object-number { position:absolute; z-index:3; top:14px; left:14px; font-size:8px; letter-spacing:.14em; }
+.new-badge { z-index:3; left:auto; right:14px; }
+
+.process-feature { background:var(--ink); }
+.process-art { background:var(--grey); }
+.process-art:before,.process-art:after { border-color:#1717172d; }
+.process-art>span { color:var(--ink); }
+.process-copy h2 em { color:var(--red); }
+
+.campaign { background:var(--paper); border-top:1px solid #17171733; border-bottom:1px solid #17171733; }
+.campaign h2 em { font-family:var(--font-serif); font-weight:400; color:var(--red); }
+.campaign-copy { max-width:330px; font-size:13px; line-height:1.65; margin:36px 0; }
+.campaign-objects { background:var(--grey); }
+.campaign-objects>img { object-fit:cover; transition:transform 1s cubic-bezier(.2,.7,.2,1); }
+.campaign:hover .campaign-objects>img { transform:scale(1.02); }
+
+@media(max-width:700px) {
+  .hero-coordinates { display:none; }
+  .wordmark { width:54px; height:54px; }
+  .footer-brand { align-items:start; flex-direction:column; gap:35px; }
+  .footer-brand p { text-align:left; }
+}
