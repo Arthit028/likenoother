@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-:root { --cream:#f4f1ea; --paper:#f4f1ea; --red:#b21f35; --grey:#c8c4bc; --yellow:#f2b521; --blue:#07566d; --ink:#171717; --font-sans:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+:root { --cream:#f4f1ea; --paper:#f4f1ea; --red:#b21f35; --grey:#c8c4bc; --yellow:#f2b521; --blue:#07566d; --ink:#171717; --font-sans:"Helvetica Neue",Helvetica,Arial,sans-serif; --font-serif:"Helvetica Neue",Helvetica,Arial,sans-serif; }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
 body { margin:0; background:var(--cream); color:var(--ink); font-family:var(--font-sans); }
