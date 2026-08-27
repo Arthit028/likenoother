@@ -20,6 +20,12 @@ export function ProductDetail({ product }: { product: Product }) {
   return <main className="product-page">
     <div className="breadcrumbs"><Link href="/shop">Shop</Link><span>/</span><span>{product.category}</span><span>/</span><b>{product.name}</b></div>
     <section className="product-main">
+      <div className={`desktop-gallery ${lightOn ? 'light-on' : 'light-off'}`} aria-label={`${product.name} product photography`}>
+        <div className="gallery-stack-toolbar"><span>01 / 03 · {lightOn ? 'Light on' : 'Light off'}</span><div className="gallery-controls"><button className={lightOn ? 'active' : ''} onClick={() => setLightOn(true)}>Light on</button><button className={!lightOn ? 'active' : ''} onClick={() => setLightOn(false)}>Light off</button></div></div>
+        <div className="stack-frame stack-frame-hero"><ProductVisual shape={product.shape} color={color.value} label={`${product.name} hero view`} /><span>OBJECT / FRONT</span></div>
+        <div className="stack-frame stack-frame-space"><ProductVisual shape={product.shape} color={color.value} label={`${product.name} in space`} /><span>OBJECT / IN SPACE</span></div>
+        <div className="stack-frame stack-frame-detail"><ProductVisual shape={product.shape} color={color.value} label={`${product.name} material detail`} /><span>OBJECT / MATERIAL DETAIL</span></div>
+      </div>
       <div className={`product-gallery gallery-${view} ${lightOn ? 'light-on' : 'light-off'}`}>
         <ProductVisual shape={product.shape} color={color.value} label={`${product.name} in ${color.name}, light ${lightOn ? 'on' : 'off'}`} />
         <span className="gallery-note">View {view + 1} / 3 · {lightOn ? 'Light on' : 'Light off'}</span>
