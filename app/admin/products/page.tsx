@@ -1,0 +1,6 @@
+import Link from 'next/link';
+import { AdminSetup } from '@/components/admin/admin-setup';
+import { getAdminSession } from '@/lib/admin/auth';
+import { listAdminProducts } from '@/lib/admin/product-repository';
+export default async function AdminProducts(){const session=await getAdminSession();if(!session.configured||!session.db)return <AdminSetup/>;const products=await listAdminProducts(session.db);return <section className="admin-products"><header><div><p className="eyebrow">Catalog</p><h1>Products</h1><p>Create, preview and publish objects without changing the website code.</p></div><Link className="admin-primary" href="/admin/products/new">Add product +</Link></header><div className="admin-list-head"><span>Product</span><span>Status</span><span>Variants</span><span>Media</span><span>Price</span></div>{products.map(product=><Link className="admin-product-row admin-product-row-full" href={`/admin/products/${product.id}`} key={product.id}><span><b>{product.name}</b><small>/{product.slug}</small></span><small className={`admin-status status-${product.status}`}>{product.status}</small><small>{Array.isArray(product.product_variants)?product.product_variants.length:0}</small><small>{Array.isArray(product.product_media)?product.product_media.length:0}</small><b>฿{Number(product.base_price).toLocaleString()}</b></Link>)}</section>}
+

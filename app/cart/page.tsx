@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { products, formatTHB, getConfiguredPrice } from '@/lib/catalog';
+import { formatTHB, getConfiguredPrice } from '@/lib/catalog';
 import { ProductVisual } from '@/components/product-visual';
 import { useStore } from '@/components/store-provider';
 
@@ -15,7 +15,7 @@ export default function CartPage() {
   const total = store.items.reduce(
     (sum, item) =>
       sum +
-      (products.find((product) => product.id === item.productId) ? getConfiguredPrice(products.find((product) => product.id === item.productId)!, item.options) : 0) * item.quantity,
+      (store.catalog.find((product) => product.id === item.productId) ? getConfiguredPrice(store.catalog.find((product) => product.id === item.productId)!, item.options, item.color) : 0) * item.quantity,
     0,
   );
 
@@ -68,9 +68,10 @@ export default function CartPage() {
         <div className="cart-layout">
           <section className="cart-lines">
             {store.items.map((item, index) => {
-              const product = products.find(
+              const product = store.catalog.find(
                 (candidate) => candidate.id === item.productId,
-              )!;
+              );
+              if (!product) return null;
               const color =
                 product.colors.find((candidate) => candidate.name === item.color) ||
                 product.colors[0];
@@ -91,7 +92,7 @@ export default function CartPage() {
                     </div>
                   </div>
                   <aside>
-                    <b>{formatTHB(getConfiguredPrice(product, item.options) * item.quantity)}</b>
+                    <b>{formatTHB(getConfiguredPrice(product, item.options, item.color) * item.quantity)}</b>
                     <button onClick={() => store.remove(index)}>Remove</button>
                   </aside>
                 </article>

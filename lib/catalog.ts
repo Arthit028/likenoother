@@ -8,12 +8,17 @@ export type ProductExperience = {
   process: string[];
   technical: string[];
 };
+export type ProductMedia = { id:string; role:'hero'|'front'|'side'|'detail'|'lifestyle'|'packaging'; url:string; alt:string; position:number };
+export type ProductVariant = { id?:string; sku:string; colorName:string; colorValue:string; size?:string; price:number; enabled:boolean };
 export type Product = {
   id: string; slug: string; name: string; category: 'Lighting' | 'Objects';
   price: number; description: string; short: string; colors: ColorOption[];
   leadTime: string; featured?: boolean; isNew?: boolean; shape: string;
   dimensions: string; material: string; specifications: string[]; sku?: string;
   options?: ConfigOption[]; experience?: ProductExperience;
+  media?: ProductMedia[]; careInstructions?:string; warranty?:string; shippingInfo?:string;
+  seoTitle?:string; seoDescription?:string; status?:'draft'|'published'|'archived';
+  variants?:ProductVariant[];
 };
 
 export const products: Product[] = [
@@ -36,6 +41,7 @@ export const journal = [
 
 export const formatTHB = (amount:number) => new Intl.NumberFormat('en-TH',{style:'currency',currency:'THB',maximumFractionDigits:0}).format(amount);
 export const findProduct = (slug:string) => products.find((p)=>p.slug===slug);
-export function getConfiguredPrice(product:Product, selections:Record<string,string>={}){
-  return product.price + (product.options||[]).reduce((total,option)=>total+(option.choices.find(choice=>choice.value===selections[option.key])?.surcharge||0),0);
+export function getConfiguredPrice(product:Product, selections:Record<string,string>={},colorName?:string){
+  const base=colorName?product.variants?.find(variant=>variant.enabled&&variant.colorName===colorName)?.price??product.price:product.price;
+  return base + (product.options||[]).reduce((total,option)=>total+(option.choices.find(choice=>choice.value===selections[option.key])?.surcharge||0),0);
 }

@@ -1,0 +1,21 @@
+# Likenoother product admin setup
+
+The storefront continues to use the bundled catalog until Supabase is configured. Do not switch production traffic before completing these steps in a staging Supabase project.
+
+1. Create a Supabase project and copy `.env.example` to `.env.local`.
+2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the server-only `SUPABASE_SECRET_KEY`. Legacy anon and service-role keys remain supported by the code as fallbacks.
+3. In Supabase **Authentication → URL Configuration**, set the local Site URL to `http://localhost:3010` and add `http://localhost:3010/**` as a Redirect URL. The app exchanges passwordless links at `/auth/callback`.
+4. Apply `supabase/migrations/001_likenother_store.sql`, followed by `supabase/migrations/002_product_admin.sql`, in the Supabase SQL editor or migration workflow.
+5. Run `npm run seed:catalog` once to copy the existing static catalog into Supabase.
+6. Sign in once through `/account` with the first administrator's email address.
+7. In the Supabase table editor, update that user's `profiles.role` from `customer` to `admin`. This manual bootstrap prevents a public user from granting themselves admin access.
+8. Open `/admin`. Add other approved teammates from **Team**; invited users receive the same admin role.
+9. Create and preview a draft product. A product requires at least one enabled variant and a Hero image before it can be published.
+
+## Vercel staging
+
+Add the same three Supabase variables to the Vercel Preview environment, using staging credentials. Keep the service-role key server-only. After admin, public catalog, image, cart, and checkout tests pass, configure separate production credentials and seed production before deploying.
+
+## Media
+
+Product media is stored in the private `product-media` bucket. Accepted formats are JPEG, PNG, WebP, and AVIF, up to 12 MB per file. Public image responses are authorized through product publication state; draft images are available only to admins.

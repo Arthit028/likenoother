@@ -1,0 +1,76 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { productIdFromSlug, type ProductInput } from '@/lib/admin/product-schema';
+
+type CategoryRow={id:string;name:string};
+type VariantRow={id:string;sku:string;color_name:string;color_value:string;size:string|null;price:number;enabled:boolean};
+type MediaRow={id:string;storage_path:string;alt_text:string;position:number;role:ProductInput['media'][number]['role']};
+type AdminProductRow={
+  id:string;slug:string;name:string;short_description:string;description:string;base_price:number;lead_time:string;dimensions:string|null;material:string|null;
+  specifications:unknown;care_instructions:string|null;warranty:string|null;shipping_info:string|null;designer:string|null;experience:unknown;configuration_options:unknown;
+  status:ProductInput['status'];featured:boolean;is_new:boolean;seo_title:string|null;seo_description:string|null;
+  categories:CategoryRow|CategoryRow[]|null;product_variants:VariantRow[]|null;product_media:MediaRow[]|null;
+};
+
+const select='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(id,name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,storage_path,alt_text,position,role)';
+const stringArray=(value:unknown)=>Array.isArray(value)?value.filter((item):item is string=>typeof item==='string'):[];
+const record=(value:unknown)=>value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
+
+export function mapAdminProduct(row:AdminProductRow):ProductInput{
+  const category=Array.isArray(row.categories)?row.categories[0]?.name:row.categories?.name;
+  const experience=record(row.experience);
+  return{id:row.id,name:row.name,slug:row.slug,category:category==='Objects'?'Objects':'Lighting',shortDescription:row.short_description,description:row.description,basePrice:row.base_price,leadTime:row.lead_time,dimensions:row.dimensions||'',material:row.material||'',specifications:stringArray(row.specifications),careInstructions:row.care_instructions||'',warranty:row.warranty||'',shippingInfo:row.shipping_info||'',designer:row.designer||'Likenoother Studio',storyConcept:typeof experience.concept==='string'?experience.concept:'',process:stringArray(experience.process),modularParts:stringArray(experience.modular),options:Array.isArray(row.configuration_options)?row.configuration_options as ProductInput['options']:[],variants:(row.product_variants||[]).map(v=>({id:v.id,sku:v.sku,colorName:v.color_name,colorValue:v.color_value,size:v.size||'Standard',price:v.price,enabled:v.enabled})),media:(row.product_media||[]).sort((a,b)=>a.position-b.position).map(m=>({id:m.id,storagePath:m.storage_path,altText:m.alt_text,position:m.position,role:m.role})),status:row.status,featured:row.featured,isNew:row.is_new,seoTitle:row.seo_title||'',seoDescription:row.seo_description||''};
+}
+
+export async function listAdminProducts(db:SupabaseClient){
+  const{data,error}=await db.from('products').select('id,slug,name,status,base_price,lead_time,featured,is_new,updated_at,categories(name),product_variants(id),product_media(id)').order('updated_at',{ascending:false});
+  if(error)throw error;return data||[];
+}
+
+export async function getAdminProduct(db:SupabaseClient,id:string){
+  const{data,error}=await db.from('products').select(select).eq('id',id).maybeSingle();
+  if(error)throw error;return data?mapAdminProduct(data as unknown as AdminProductRow):null;
+}
+
+async function categoryId(db:SupabaseClient,category:ProductInput['category']){
+  const{data,error}=await db.from('categories').select('id').eq('slug',category.toLowerCase()).single();
+  if(error)throw error;return data.id as string;
+}
+
+export async function saveAdminProduct(db:SupabaseClient,input:ProductInput,userId:string){
+  const id=input.id||productIdFromSlug(input.slug),category_id=await categoryId(db,input.category);
+  const product={id,slug:input.slug,name:input.name,category_id,short_description:input.shortDescription,description:input.description,base_price:input.basePrice,lead_time:input.leadTime,dimensions:input.dimensions||null,material:input.material||null,specifications:input.specifications,care_instructions:input.careInstructions||null,warranty:input.warranty||null,shipping_info:input.shippingInfo||null,designer:input.designer||null,experience:{concept:input.storyConcept,process:input.process,modular:input.modularParts},configuration_options:input.options,status:input.status,featured:input.featured,is_new:input.isNew,seo_title:input.seoTitle||null,seo_description:input.seoDescription||null,updated_by:userId,updated_at:new Date().toISOString()};
+  const{error}=await db.from('products').upsert(product,{onConflict:'id'});if(error)throw error;
+  const{error:variantDelete}=await db.from('product_variants').delete().eq('product_id',id);if(variantDelete)throw variantDelete;
+  const{error:variantError}=await db.from('product_variants').insert(input.variants.map(v=>({product_id:id,sku:v.sku,color_name:v.colorName,color_value:v.colorValue,size:v.size||null,price:v.price,enabled:v.enabled})));if(variantError)throw variantError;
+  const{data:existingMedia,error:mediaReadError}=await db.from('product_media').select('id').eq('product_id',id);if(mediaReadError)throw mediaReadError;
+  const keptIds=new Set(input.media.flatMap(m=>m.id?[m.id]:[]));
+  const removedIds=(existingMedia||[]).map(m=>m.id as string).filter(mediaId=>!keptIds.has(mediaId));
+  if(removedIds.length){const{error:mediaDelete}=await db.from('product_media').delete().in('id',removedIds);if(mediaDelete)throw mediaDelete}
+  const existing=input.media.filter(m=>m.id).map(m=>({id:m.id,product_id:id,storage_path:m.storagePath,alt_text:m.altText,position:m.position,role:m.role}));
+  if(existing.length){const{error:mediaUpdate}=await db.from('product_media').upsert(existing,{onConflict:'id'});if(mediaUpdate)throw mediaUpdate}
+  const added=input.media.filter(m=>!m.id).map(m=>({product_id:id,storage_path:m.storagePath,alt_text:m.altText,position:m.position,role:m.role}));
+  if(added.length){const{error:mediaInsert}=await db.from('product_media').insert(added);if(mediaInsert)throw mediaInsert}
+  await db.from('product_audit_log').insert({product_id:id,actor_id:userId,action:input.id?'update':'create',details:{slug:input.slug,status:input.status}});
+  return id;
+}
+
+export async function setProductStatus(db:SupabaseClient,id:string,status:'draft'|'published'|'archived',userId:string){
+  if(status==='published'){
+    const product=await getAdminProduct(db,id);if(!product)throw new Error('Product not found.');
+    if(!product.variants.some(v=>v.enabled))throw new Error('Enable at least one variant before publishing.');
+    if(!product.media.some(m=>m.role==='hero'))throw new Error('Add a hero image before publishing.');
+  }
+  const values:Record<string,unknown>={status,updated_by:userId,updated_at:new Date().toISOString()};
+  if(status==='published'){values.published_at=new Date().toISOString();values.published_by=userId}
+  const{error}=await db.from('products').update(values).eq('id',id);if(error)throw error;
+  await db.from('product_audit_log').insert({product_id:id,actor_id:userId,action:status==='archived'?'archive':status==='published'?'publish':'unpublish',details:{status}});
+}
+
+export async function duplicateProduct(db:SupabaseClient,id:string,userId:string){
+  const source=await getAdminProduct(db,id);if(!source)throw new Error('Product not found.');
+  const suffix=Date.now().toString().slice(-6),slug=`${source.slug}-copy-${suffix}`;
+  const copy:ProductInput={...source,id:productIdFromSlug(slug),slug,name:`${source.name} Copy`,status:'draft',featured:false,isNew:false,variants:source.variants.map(v=>({...v,id:undefined,sku:`${v.sku}-COPY-${suffix}`})),media:source.media.map(m=>({...m,id:undefined}))};
+  await saveAdminProduct(db,copy,userId);
+  await db.from('product_audit_log').insert({product_id:copy.id,actor_id:userId,action:'duplicate',details:{source_id:id}});
+  return copy.id!;
+}

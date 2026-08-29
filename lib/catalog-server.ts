@@ -1,0 +1,53 @@
+import { createClient } from '@supabase/supabase-js';
+import { products as fallbackProducts, type ConfigOption, type Product, type ProductExperience, type ProductMedia } from '@/lib/catalog';
+
+type DbVariant={id:string;sku:string;color_name:string;color_value:string;size:string|null;price:number;enabled:boolean};
+type DbMedia={id:string;role:ProductMedia['role'];alt_text:string;position:number};
+type DbProduct={
+  id:string;slug:string;name:string;short_description:string;description:string;base_price:number;lead_time:string;
+  dimensions:string|null;material:string|null;specifications:unknown;care_instructions:string|null;warranty:string|null;
+  shipping_info:string|null;designer:string|null;experience:unknown;configuration_options:unknown;status:Product['status'];
+  featured:boolean;is_new:boolean;seo_title:string|null;seo_description:string|null;
+  categories:{name:string}|{name:string}[]|null;product_variants:DbVariant[]|null;product_media:DbMedia[]|null;
+};
+
+const productSelect='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,role,alt_text,position)';
+
+function getCatalogDb(){
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  return url&&key?createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}):null;
+}
+
+function stringArray(value:unknown){return Array.isArray(value)?value.filter((item):item is string=>typeof item==='string'):[]}
+function objectValue<T>(value:unknown,fallback:T):T{return value&&typeof value==='object'&&!Array.isArray(value)?value as T:fallback}
+
+export function mapCatalogProduct(row:DbProduct):Product{
+  const variants=(row.product_variants||[]).filter(v=>v.enabled);
+  const category=Array.isArray(row.categories)?row.categories[0]?.name:row.categories?.name;
+  const experienceData=objectValue<{concept?:string;process?:string[];modular?:string[]}>(row.experience,{});
+  const experience:ProductExperience={concept:experienceData.concept||row.short_description,designer:row.designer||'Likenoother Studio',process:stringArray(experienceData.process),modular:stringArray(experienceData.modular),technical:stringArray(row.specifications)};
+  const colors=variants.length?Array.from(new Map(variants.map(v=>[v.color_name,{name:v.color_name,value:v.color_value}])).values()):[{name:'Standard',value:'#c8c4bc'}];
+  const media=(row.product_media||[]).sort((a,b)=>a.position-b.position).map(item=>({id:item.id,role:item.role,url:`/api/media/${item.id}`,alt:item.alt_text,position:item.position}));
+  return{id:row.id,slug:row.slug,name:row.name,category:category==='Objects'?'Objects':'Lighting',price:variants[0]?.price??row.base_price,description:row.description,short:row.short_description,colors,leadTime:row.lead_time,featured:row.featured,isNew:row.is_new,shape:'uploaded',dimensions:row.dimensions||'',material:row.material||'',specifications:stringArray(row.specifications),sku:variants[0]?.sku,variants:variants.map(v=>({id:v.id,sku:v.sku,colorName:v.color_name,colorValue:v.color_value,size:v.size||undefined,price:v.price,enabled:v.enabled})),options:Array.isArray(row.configuration_options)?row.configuration_options as ConfigOption[]:[],experience,media,careInstructions:row.care_instructions||'',warranty:row.warranty||'',shippingInfo:row.shipping_info||'',seoTitle:row.seo_title||'',seoDescription:row.seo_description||'',status:row.status};
+}
+
+export function catalogIsConfigured(){return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY))}
+
+export async function getCatalogProducts():Promise<Product[]>{
+  const db=getCatalogDb();if(!db)return fallbackProducts;
+  const{data,error}=await db.from('products').select(productSelect).eq('status','published').order('created_at',{ascending:false});
+  if(error){console.warn('Catalog query unavailable; using the configured fallback.',error.message);return[]}
+  return(data as unknown as DbProduct[]).map(mapCatalogProduct);
+}
+
+export async function getCatalogProductBySlug(slug:string){
+  const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.slug===slug);
+  const{data,error}=await db.from('products').select(productSelect).eq('slug',slug).eq('status','published').maybeSingle();
+  if(error||!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
+}
+
+export async function getCatalogProductById(id:string){
+  const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.id===id);
+  const{data,error}=await db.from('products').select(productSelect).eq('id',id).eq('status','published').maybeSingle();
+  if(error||!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
+}

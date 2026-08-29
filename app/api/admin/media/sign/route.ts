@@ -1,0 +1,4 @@
+import { z } from 'zod';
+import { adminErrorResponse, requireAdmin } from '@/lib/admin/auth';
+const schema=z.object({productId:z.string().regex(/^[a-z0-9-]+$/),fileName:z.string().min(1).max(180),contentType:z.enum(['image/jpeg','image/png','image/webp','image/avif']),size:z.number().int().min(1).max(12*1024*1024)});
+export async function POST(request:Request){try{const{db}=await requireAdmin();const input=schema.parse(await request.json());const extension={"image/jpeg":'jpg',"image/png":'png',"image/webp":'webp',"image/avif":'avif'}[input.contentType];const safeBase=input.fileName.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'image';const path=`${input.productId}/${Date.now()}-${safeBase}.${extension}`;const{data,error}=await db.storage.from('product-media').createSignedUploadUrl(path);if(error)throw error;return Response.json({path,token:data.token})}catch(error){return adminErrorResponse(error)}}

@@ -1,12 +1,15 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ProductCard } from '@/components/product-card';
-import { journal, products } from '@/lib/catalog';
+import { journal } from '@/lib/catalog';
+import { getCatalogProducts } from '@/lib/catalog-server';
 
-export default function Home() {
+export const revalidate=300;
+export default async function Home() {
+  const products=await getCatalogProducts();
   const featured = products.filter(p => p.featured).slice(0, 4);
   return <main>
-    <section className="hero"><div className="hero-copy"><p className="eyebrow">01 / A design studio in Bangkok</p><h1>Printed slowly.<br /><em>Made to glow.</em></h1><p className="hero-intro">Sculptural lighting and objects, made layer by layer for spaces that refuse to feel ordinary.</p><Link className="primary-cta" href="/shop">Explore the collection <span>↗</span></Link><small className="hero-coordinates">13°45′N / 100°30′E</small></div><div className="hero-object"><Image src="/products/pivot-lifestyle.png" alt="Pivot modular floor lamp in a warm Bangkok interior" fill priority sizes="(max-width: 800px) 100vw, 55vw" /><p className="hero-caption"><b>OBJECT 01 / PIVOT</b><br />The kinetic sculpture that happens to be a lamp.</p></div><div className="hero-index"><b>01</b><span /><small>09</small></div></section>
+    <section className="hero"><div className="hero-copy"><p className="eyebrow">01 / A design studio in Bangkok</p><h1>Printed slowly.<br /><em>Made to glow.</em></h1><p className="hero-intro">Sculptural lighting and objects, made layer by layer for spaces that refuse to feel ordinary.</p><Link className="primary-cta" href="/shop">Explore the collection <span>↗</span></Link><small className="hero-coordinates">13°45′N / 100°30′E</small></div><div className="hero-object"><Image src="/products/pivot-lifestyle.png" alt="Pivot modular floor lamp in a warm Bangkok interior" fill priority sizes="(max-width: 800px) 100vw, 55vw" /><p className="hero-caption"><b>OBJECT 01 / PIVOT</b><br />The kinetic sculpture that happens to be a lamp.</p></div><div className="hero-index"><b>01</b><span /><small>{String(products.length).padStart(2,'0')}</small></div></section>
 
     <section className="intro-strip"><p>Objects with a<br /><em>point of view.</em></p><div><span>01</span><h2>Original forms</h2><p>Designed in-house and shaped by the possibilities of additive making.</p></div><div><span>02</span><h2>Made for you</h2><p>Printed on demand in small batches, with less waste and no excess inventory.</p></div><div><span>03</span><h2>Modular by nature</h2><p>One system, many possibilities. Configure an object that belongs in your room.</p></div></section>
 
