@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/native-link';
 import { formatTHB, getConfiguredPrice } from '@/lib/catalog';
 import { ProductVisual } from '@/components/product-visual';
 import { useStore } from '@/components/store-provider';

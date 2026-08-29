@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/native-link';
 import { ProductVisual } from '@/components/product-visual';
 import { ProductCard } from '@/components/product-card';
 import { formatTHB, getConfiguredPrice, type Product, type ProductMedia } from '@/lib/catalog';

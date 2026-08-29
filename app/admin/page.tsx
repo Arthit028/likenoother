@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/native-link';
 import { AdminSetup } from '@/components/admin/admin-setup';
 import { getAdminSession } from '@/lib/admin/auth';
 import { listAdminProducts } from '@/lib/admin/product-repository';

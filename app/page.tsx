@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/native-link';
 import { ProductCard } from '@/components/product-card';
 import { journal } from '@/lib/catalog';
 import { getCatalogProducts } from '@/lib/catalog-server';

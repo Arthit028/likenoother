@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/native-link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase/client';
