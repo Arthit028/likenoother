@@ -7,6 +7,7 @@ import { getBrowserSupabase } from '@/lib/supabase/client';
 export function AuthHashHandler(){
   const router=useRouter();
   useEffect(()=>{
+    if(window.location.pathname==='/auth/callback')return;
     if(!window.location.hash.includes('access_token='))return;
     const db=getBrowserSupabase();
     if(!db)return;
