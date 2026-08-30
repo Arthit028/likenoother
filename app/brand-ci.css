@@ -119,6 +119,13 @@ em { font-family:var(--font-sans) !important; font-style:italic; font-size:calc(
 
 /* Supabase-backed product administration */
 body:has(.admin-workspace)>.announcement,body:has(.admin-workspace) .site-header,body:has(.admin-workspace) .site-footer,body:has(.admin-workspace) .cookie-note { display:none; }
+.landing-page { min-height:100vh; background:var(--ink); }
+.landing-blank { min-height:100vh; }
+body:has(.landing-page)>.announcement,body:has(.landing-page) .site-footer,body:has(.landing-page) .cookie-note { display:none; }
+body:has(.landing-page) .site-header { position:absolute; top:0; left:0; right:0; color:var(--paper); border-bottom-color:#ffffff42; background:transparent; }
+body:has(.landing-page) .site-header nav a:after { background:currentColor; }
+body:has(.landing-page) .wordmark img { filter:brightness(0) invert(1); }
+body:has(.landing-page) .desktop-menu i,body:has(.landing-page) .mobile-menu i { background:currentColor; }
 .admin-workspace { min-height:100vh; display:grid; grid-template-columns:230px minmax(0,1fr); background:#ece9e1; }
 .admin-nav { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:28px 22px; background:var(--ink); color:var(--paper); }
 .admin-nav-brand { margin-bottom:55px; font-size:12px; font-weight:700; letter-spacing:.08em; }
