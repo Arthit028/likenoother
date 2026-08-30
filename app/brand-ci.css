@@ -12,6 +12,9 @@ em { font-family:var(--font-sans) !important; font-style:italic; font-size:calc(
   grid-template-columns:auto 1fr auto;
   padding:0 clamp(18px,3vw,38px);
   background:var(--paper);
+  position:sticky;
+  top:0;
+  z-index:10;
 }
 .site-header>nav { display:flex; grid-column:2; justify-self:center; gap:clamp(18px,3vw,42px); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
 .mobile-menu {
@@ -122,7 +125,7 @@ body:has(.admin-workspace)>.announcement,body:has(.admin-workspace) .site-header
 .landing-page { min-height:100vh; background:var(--ink); }
 .landing-blank { min-height:100vh; }
 body:has(.landing-page)>.announcement,body:has(.landing-page) .site-footer,body:has(.landing-page) .cookie-note { display:none; }
-body:has(.landing-page) .site-header { position:absolute; top:0; left:0; right:0; color:var(--paper); border-bottom-color:#ffffff42; background:transparent; }
+body:has(.landing-page) .site-header { position:fixed; top:0; left:0; right:0; color:var(--paper); border-bottom-color:#ffffff42; background:transparent; }
 body:has(.landing-page) .site-header nav a:after { background:currentColor; }
 body:has(.landing-page) .wordmark img { filter:brightness(0) invert(1); }
 body:has(.landing-page) .desktop-menu i,body:has(.landing-page) .mobile-menu i { background:currentColor; }
