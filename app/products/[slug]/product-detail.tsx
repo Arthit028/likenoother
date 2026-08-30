@@ -20,10 +20,11 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
   const hasPartColorOptions = (product.options || []).some(option => option.kind === 'color');
   const experience = product.experience;
   const gallery=product.media?.length?product.media:([null,null,null] as null[]);
+  const categoryHref = `/shop?category=${product.category.toLowerCase()}`;
   const detailSections=[{title:'Details & dimensions',content:<><p>{product.dimensions}</p><p>{product.description}</p></>},{title:'Materials & care',content:<><p>{product.material}</p><p>{product.careInstructions||'Wipe with a soft, dry cloth. Do not expose to high heat.'}</p></>},{title:'Technical information',content:<ul>{(experience?.technical||product.specifications).map(item=><li key={item}>{item}</li>)}</ul>},{title:'Warranty',content:<p>{product.warranty||'Two-year limited warranty for lighting and one year for non-electrical objects.'}</p>},{title:'Shipping & returns',content:<p>{product.shippingInfo||'Made to order in Bangkok with free shipping across Thailand.'}</p>},{title:'Made-to-order journey',content:<p>ORDER → PRINT → FINISH → TEST → SHIP. Your piece is made in Bangkok after checkout and tracked from our studio to your room.</p>}];
 
   return <main className="product-page">
-    <div className="breadcrumbs"><Link href="/shop">Shop</Link><span>/</span><span>{product.category}</span><span>/</span><b>{product.name}</b></div>
+    <div className="breadcrumbs"><Link href="/shop">Shop</Link><span>/</span><Link href={categoryHref}>{product.category}</Link><span>/</span><b>{product.name}</b></div>
     <section className="product-main">
       <div className={`desktop-gallery ${lightOn ? 'light-on' : 'light-off'}`} aria-label={`${product.name} product photography`}>
         <div className="gallery-stack-toolbar"><span>01 / {String(gallery.length).padStart(2,'0')} · {lightOn ? 'Light on' : 'Light off'}</span><div className="gallery-controls"><button className={lightOn ? 'active' : ''} onClick={() => setLightOn(true)}>Light on</button><button className={!lightOn ? 'active' : ''} onClick={() => setLightOn(false)}>Light off</button></div></div>
