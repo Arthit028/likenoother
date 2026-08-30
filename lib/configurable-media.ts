@@ -3,7 +3,7 @@ import type { ConfigOption, ConfigurableLayer, Product } from '@/lib/catalog';
 /** Return a complete ordered layer set for the current option selections, or null when the hero photo must be used. */
 export function getConfiguredLayers(product: Pick<Product, 'options'|'configLayers'>, selections: Record<string, string>): ConfigurableLayer[] | null {
   const layers = product.configLayers || [];
-  const layerOptions = (product.options || []).filter(option => layers.some(layer => layer.optionKey === option.key));
+  const layerOptions = (product.options || []).filter(option => option.kind === 'color' || layers.some(layer => layer.optionKey === option.key));
   if (!layerOptions.length) return null;
   const selected = layerOptions.map(option => {
     const choiceValue = selections[option.key] || option.choices[0]?.value;
