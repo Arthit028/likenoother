@@ -23,7 +23,7 @@ export function mapAdminProduct(row:AdminProductRow):ProductInput{
 }
 
 export async function listAdminProducts(db:SupabaseClient){
-  const{data,error}=await db.from('products').select('id,slug,name,status,base_price,lead_time,featured,is_new,updated_at,categories(name),product_variants(id),product_media(id)').order('updated_at',{ascending:false});
+  const{data,error}=await db.from('products').select('id,slug,name,status,base_price,lead_time,featured,is_new,updated_at,categories(name),product_variants(id),product_media(id,storage_path,alt_text,position,role)').order('updated_at',{ascending:false});
   if(error)throw error;return data||[];
 }
 
@@ -77,7 +77,7 @@ export async function setProductStatus(db:SupabaseClient,id:string,status:'draft
 export async function duplicateProduct(db:SupabaseClient,id:string,userId:string){
   const source=await getAdminProduct(db,id);if(!source)throw new Error('Product not found.');
   const suffix=Date.now().toString().slice(-6),slug=`${source.slug}-copy-${suffix}`;
-  const copy:ProductInput={...source,id:productIdFromSlug(slug),slug,name:`${source.name} Copy`,status:'draft',featured:false,isNew:false,variants:source.variants.map(v=>({...v,id:undefined,sku:`${v.sku}-COPY-${suffix}`})),media:source.media.map(m=>({...m,id:undefined}))};
+  const copy:ProductInput={...source,id:productIdFromSlug(slug),slug,name:`${source.name} Copy`,status:'draft',featured:false,isNew:false,variants:source.variants.map(v=>({...v,id:undefined,sku:`${v.sku}-COPY-${suffix}`})),media:source.media.map(m=>({...m,id:undefined})),configLayers:source.configLayers.map(layer=>({...layer,id:undefined}))};
   await saveAdminProduct(db,copy,userId);
   await db.from('product_audit_log').insert({product_id:copy.id,actor_id:userId,action:'duplicate',details:{source_id:id}});
   return copy.id!;
