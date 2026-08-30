@@ -15,7 +15,16 @@ export async function saveProductDraft(input: ProductInput, request: typeof fetc
   if (!validation.success) {
     const issue = validation.error.issues[0];
     const field = issue.path.map(part => typeof part === 'number' ? `#${part + 1}` : String(part).replace(/([A-Z])/g, ' $1')).join(' → ');
-    throw new Error(`Draft not saved. Check ${field}: ${issue.message}`);
+    const guidance = issue.path[0] === 'shortDescription'
+      ? 'Enter 8–240 characters, for example: “A sculptural table lamp with an adjustable arm.”'
+      : issue.path[0] === 'description'
+        ? 'Enter at least 20 characters in the full description.'
+        : issue.path[0] === 'slug'
+          ? 'Use lowercase letters, numbers, and single hyphens only.'
+          : issue.path[0] === 'name'
+            ? 'Enter at least 2 characters.'
+            : issue.message;
+    throw new Error(`Draft not saved. Check ${field}: ${guidance}`);
   }
   const data = await readResponse(await request(input.id ? `/api/admin/products/${input.id}` : '/api/admin/products', {
     method: input.id ? 'PATCH' : 'POST', headers: { 'content-type': 'application/json' },
