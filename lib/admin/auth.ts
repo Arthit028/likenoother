@@ -25,6 +25,6 @@ export async function getAdminSession(){
 
 export function adminErrorResponse(error:unknown){
   const status=error instanceof AdminAuthError?error.status:400;
-  return Response.json({error:error instanceof Error?error.message:'The request could not be completed.'},{status});
+  const message=error&&typeof error==='object'&&'message' in error&&typeof error.message==='string'?error.message:'The request could not be completed.';
+  return Response.json({error:message},{status});
 }
-

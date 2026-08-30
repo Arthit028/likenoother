@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { productIdFromSlug, type ProductInput } from '@/lib/admin/product-schema';
+import { getPublishIssues, productIdFromSlug, type ProductInput } from '@/lib/admin/product-schema';
 
 type CategoryRow={id:string;name:string};
 type VariantRow={id:string;sku:string;color_name:string;color_value:string;size:string|null;price:number;enabled:boolean};
@@ -57,8 +57,7 @@ export async function saveAdminProduct(db:SupabaseClient,input:ProductInput,user
 export async function setProductStatus(db:SupabaseClient,id:string,status:'draft'|'published'|'archived',userId:string){
   if(status==='published'){
     const product=await getAdminProduct(db,id);if(!product)throw new Error('Product not found.');
-    if(!product.variants.some(v=>v.enabled))throw new Error('Enable at least one variant before publishing.');
-    if(!product.media.some(m=>m.role==='hero'))throw new Error('Add a hero image before publishing.');
+    const issues=getPublishIssues(product);if(issues.length)throw new Error(issues.join(' '));
   }
   const values:Record<string,unknown>={status,updated_by:userId,updated_at:new Date().toISOString()};
   if(status==='published'){values.published_at=new Date().toISOString();values.published_by=userId}

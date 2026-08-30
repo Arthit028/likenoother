@@ -65,3 +65,9 @@ export type ProductMediaInput = z.infer<typeof productMediaSchema>;
 
 export function productIdFromSlug(slug:string){return slug.replace(/[^a-z0-9-]/g,'').slice(0,80)}
 
+export function getPublishIssues(product: Pick<ProductInput, 'variants' | 'media'>): string[] {
+  const issues: string[] = [];
+  if (!product.variants.some(variant => variant.enabled)) issues.push('Enable at least one variant.');
+  if (!product.media.some(item => item.role === 'hero')) issues.push('Add a photo and set its role to Hero.');
+  return issues;
+}

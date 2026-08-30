@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { productInputSchema } from '../lib/admin/product-schema.ts';
+import { getPublishIssues, productInputSchema } from '../lib/admin/product-schema.ts';
+import { publishSavedProduct, saveProductDraft } from '../lib/admin/product-client.ts';
 import { getConfiguredPrice, type Product } from '../lib/catalog.ts';
 
 const validProduct = {
@@ -35,11 +36,60 @@ test('catalog pricing uses the selected enabled database variant', () => {
   const product = {
     id: 'arc', slug: 'arc', name: 'Arc', category: 'Lighting', description: 'Arc', price: 6400,
     leadTime: 'Ships in 10–14 days', colors: [{ name: 'Signal Red', value: '#B21F35' }],
-    imageClass: 'product-art-1', variants: [
+    short: 'Arc table lamp', shape: 'uploaded', dimensions: '', material: '', specifications: [], variants: [
       { id: 'red', sku: 'ARC-RED', colorName: 'Signal Red', colorValue: '#B21F35', size: 'Standard', price: 6800, enabled: true },
       { id: 'blue', sku: 'ARC-BLUE', colorName: 'Deep Blue', colorValue: '#07566D', size: 'Standard', price: 7000, enabled: false },
     ],
   } satisfies Product;
   assert.equal(getConfiguredPrice(product, {}, 'Signal Red'), 6800);
   assert.equal(getConfiguredPrice(product, {}, 'Deep Blue'), 6400);
+});
+
+test('a new draft retains its saved ID and media IDs for editing and publishing', async () => {
+  const requests: { url: string; method?: string }[] = [];
+  const initial = productInputSchema.parse(validProduct);
+  const request: typeof fetch = async (url, options) => {
+    requests.push({ url: String(url), method: options?.method });
+    const product = JSON.parse(String(options?.body));
+    if (String(url).endsWith('/publish')) return Response.json({ id: 'arc-table-lamp', status: 'published' });
+    return Response.json({ id: 'arc-table-lamp', product: {
+      ...product, id: 'arc-table-lamp', status: 'draft',
+      media: [{ ...product.media[0], id: 'ccdc445a-bba1-43d1-b6a7-a3b55c5a757b' }],
+    }});
+  };
+  const saved = await saveProductDraft(initial, request);
+  assert.equal(saved.id, 'arc-table-lamp');
+  assert.equal(saved.media[0].id, 'ccdc445a-bba1-43d1-b6a7-a3b55c5a757b');
+  const updated = await saveProductDraft({ ...saved, name: 'Updated Arc' }, request);
+  assert.equal(updated.name, 'Updated Arc');
+  await publishSavedProduct(updated.id!, true, request);
+  assert.deepEqual(requests, [
+    { url: '/api/admin/products', method: 'POST' },
+    { url: '/api/admin/products/arc-table-lamp', method: 'PATCH' },
+    { url: '/api/admin/products/arc-table-lamp/publish', method: 'POST' },
+  ]);
+});
+
+test('an incomplete draft surfaces the missing field without making a save request', async () => {
+  const initial = productInputSchema.parse(validProduct);
+  const request: typeof fetch = async () => { assert.fail('An invalid draft must not be sent'); };
+  await assert.rejects(saveProductDraft({ ...initial, shortDescription: '' }, request), /Draft not saved.*short Description/);
+  await assert.rejects(saveProductDraft({ ...initial, variants: [{ ...initial.variants[0], sku: '' }] }, request), /variants → #1 → sku/);
+});
+
+test('save failures and missing readback never report a confirmed draft', async () => {
+  const initial = productInputSchema.parse(validProduct);
+  await assert.rejects(saveProductDraft(initial, async () => Response.json({ error: 'Sign in is required.' }, { status: 401 })), /Sign in is required/);
+  await assert.rejects(saveProductDraft(initial, async () => Response.json({ id: 'arc-table-lamp' })), /did not return the saved draft/);
+  await assert.rejects(saveProductDraft(initial, async () => new Response('<html>Sign in</html>')), /did not confirm/);
+});
+
+test('publishing reports missing hero and disabled variants without hiding either requirement', async () => {
+  const product = productInputSchema.parse(validProduct);
+  assert.deepEqual(getPublishIssues(product), []);
+  const issues = getPublishIssues({ media: [], variants: product.variants.map(variant => ({ ...variant, enabled: false })) });
+  assert.equal(issues.length, 2);
+  assert.match(issues.join(' '), /variant.*Hero/);
+  await assert.rejects(publishSavedProduct('arc-table-lamp', true, async () => Response.json({ error: issues.join(' ') }, { status: 400 })), /variant.*Hero/);
+  await assert.rejects(publishSavedProduct('arc-table-lamp', true, async () => Response.json({ id: 'arc-table-lamp', status: 'draft' })), /did not confirm/);
 });

@@ -7,7 +7,7 @@ import { ProductCard } from '@/components/product-card';
 import { formatTHB, getConfiguredPrice, type Product, type ProductMedia } from '@/lib/catalog';
 import { useStore } from '@/components/store-provider';
 
-export function ProductDetail({ product, related=[] }: { product: Product; related?:Product[] }) {
+export function ProductDetail({ product, related=[], preview=false }: { product: Product; related?:Product[]; preview?:boolean }) {
   const [color, setColor] = useState(product.colors[0]);
   const [qty, setQty] = useState(1);
   const [view, setView] = useState(0);
@@ -24,13 +24,13 @@ export function ProductDetail({ product, related=[] }: { product: Product; relat
     <section className="product-main">
       <div className={`desktop-gallery ${lightOn ? 'light-on' : 'light-off'}`} aria-label={`${product.name} product photography`}>
         <div className="gallery-stack-toolbar"><span>01 / {String(gallery.length).padStart(2,'0')} · {lightOn ? 'Light on' : 'Light off'}</span><div className="gallery-controls"><button className={lightOn ? 'active' : ''} onClick={() => setLightOn(true)}>Light on</button><button className={!lightOn ? 'active' : ''} onClick={() => setLightOn(false)}>Light off</button></div></div>
-        {gallery.map((item,index)=><div className={`stack-frame stack-frame-${index===0?'hero':index===1?'space':'detail'}`} key={item?.id||index}><GalleryVisual item={item} product={product} color={color.value}/><span>OBJECT / {item?.role||(['front','in space','material detail'][index]||'detail')}</span></div>)}
+        {gallery.map((item,index)=><div className={`stack-frame stack-frame-${index===0?'hero':index===1?'space':'detail'}`} key={item?.id||index}><GalleryVisual preview={preview} item={item} product={product} color={color.value}/><span>OBJECT / {item?.role||(['front','in space','material detail'][index]||'detail')}</span></div>)}
       </div>
       <div className={`product-gallery gallery-${view} ${lightOn ? 'light-on' : 'light-off'}`}>
-        <GalleryVisual item={gallery[view]||gallery[0]} product={product} color={color.value}/>
+        <GalleryVisual preview={preview} item={gallery[view]||gallery[0]} product={product} color={color.value}/>
         <span className="gallery-note">View {view + 1} / {gallery.length} · {lightOn ? 'Light on' : 'Light off'}</span>
         <div className="gallery-controls"><button className={lightOn ? 'active' : ''} onClick={() => setLightOn(true)}>Light on</button><button className={!lightOn ? 'active' : ''} onClick={() => setLightOn(false)}>Light off</button></div>
-        <div className="thumbnails">{gallery.map((item,n) => <button className={view === n ? 'active' : ''} onClick={() => setView(n)} key={item?.id||n} aria-label={`View ${n + 1}`}><GalleryVisual item={item} product={product} color={n === 2 ? '#e9e5da' : color.value} /></button>)}</div>
+        <div className="thumbnails">{gallery.map((item,n) => <button className={view === n ? 'active' : ''} onClick={() => setView(n)} key={item?.id||n} aria-label={`View ${n + 1}`}><GalleryVisual preview={preview} item={item} product={product} color={n === 2 ? '#e9e5da' : color.value} /></button>)}</div>
       </div>
       <div className="product-buy">
         <p className="eyebrow">{product.category} / Made to order</p>
@@ -40,7 +40,7 @@ export function ProductDetail({ product, related=[] }: { product: Product; relat
         <div className="option-head"><b>Colour</b><span>{color.name}</span></div>
         <div className="large-swatches">{product.colors.map(c => <button key={c.name} onClick={() => setColor(c)} className={c.name === color.name ? 'active' : ''} style={{ background: c.value }} aria-label={c.name} />)}</div>
         {(product.options || []).map(option => <fieldset className="config-option" key={option.key}><legend>{option.label}</legend><div className="config-choices">{option.choices.map(choice => <button type="button" key={choice.value} className={selections[option.key] === choice.value ? 'active' : ''} onClick={() => setSelections(current => ({ ...current, [option.key]: choice.value }))}>{choice.name}{choice.surcharge ? ` +${formatTHB(choice.surcharge)}` : ''}</button>)}</div></fieldset>)}
-        <div className="buy-row"><div className="quantity"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(qty + 1)} aria-label="Increase quantity">+</button></div><button className="add-button" onClick={() => add(product, color.name, qty, selections)}>Add to bag <span>↗</span></button></div>
+        <div className="buy-row"><div className="quantity"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(qty + 1)} aria-label="Increase quantity">+</button></div><button className="add-button" disabled={preview} onClick={() => {if(!preview)add(product, color.name, qty, selections)}}>{preview?'Preview only':'Add to bag'} <span>↗</span></button></div>
         <p className="delivery-dot">● {product.leadTime} · Free shipping across Thailand</p>
         <p className="product-sku">SKU {product.sku || `LNO-${product.id.toUpperCase()}`}</p>
         {detailSections.map((section,index)=><details key={section.title} open={index===0}><summary>{section.title}<span>+</span></summary><div>{section.content}</div></details>)}
@@ -53,4 +53,4 @@ export function ProductDetail({ product, related=[] }: { product: Product; relat
   </main>;
 }
 
-function GalleryVisual({item,product,color}:{item:ProductMedia|null;product:Product;color:string}){return item?<Image className="uploaded-product-photo" src={item.url} alt={item.alt} fill sizes="(max-width: 700px) 100vw, 62vw"/>:<ProductVisual shape={product.shape} color={color} label={`${product.name} product view`}/>}
+function GalleryVisual({item,product,color,preview=false}:{item:ProductMedia|null;product:Product;color:string;preview?:boolean}){return item?<Image className="uploaded-product-photo" src={item.url} alt={item.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw"/>:<ProductVisual shape={product.shape} color={color} label={`${product.name} product view`}/>}
