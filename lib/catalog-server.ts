@@ -15,7 +15,7 @@ type DbProduct={
 const productSelect='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,role,alt_text,position),product_config_layers(id,option_key,choice_value,storage_path,alt_text,layer_order,canvas_width,canvas_height)';
 
 const CATALOG_REQUEST_TIMEOUT_MS=2500;
-const CATALOG_CACHE_TTL_MS=60_000;
+const CATALOG_CACHE_TTL_MS=300_000;
 let catalogCache:{products:Product[];expiresAt:number}|null=null;
 let catalogRequest:Promise<Product[]>|null=null;
 
