@@ -32,6 +32,14 @@ test('admin product validation rejects unsafe slugs, prices, and colour values',
   assert.equal(productInputSchema.safeParse({ ...validProduct, variants: [{ ...validProduct.variants[0], colorValue: 'red' }] }).success, false);
 });
 
+test('configurable layers must reference existing option choices and stay unique', () => {
+  const option = { key: 'main-color', label: 'Main part colour', kind: 'color' as const, choices: [{ name: 'Red', value: 'red', colorValue: '#B21F35' }] };
+  const layer = { optionKey: 'main-color', choiceValue: 'red', storagePath: 'arc/layers/red.webp', altText: 'Red main part layer', layerOrder: 0, canvasWidth: 1600, canvasHeight: 1600 };
+  assert.equal(productInputSchema.safeParse({ ...validProduct, options: [option], configLayers: [layer] }).success, true);
+  assert.equal(productInputSchema.safeParse({ ...validProduct, options: [option], configLayers: [{ ...layer, choiceValue: 'blue' }] }).success, false);
+  assert.equal(productInputSchema.safeParse({ ...validProduct, options: [option], configLayers: [layer, layer] }).success, false);
+});
+
 test('catalog pricing uses the selected enabled database variant', () => {
   const product = {
     id: 'arc', slug: 'arc', name: 'Arc', category: 'Lighting', description: 'Arc', price: 6400,
