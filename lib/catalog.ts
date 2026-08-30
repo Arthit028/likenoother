@@ -9,7 +9,7 @@ export type ProductExperience = {
   process: string[];
   technical: string[];
 };
-export type ProductMedia = { id:string; role:'hero'|'front'|'side'|'detail'|'lifestyle'|'packaging'; url:string; alt:string; position:number };
+export type ProductMedia = { id:string; role:'hero'|'front'|'side'|'detail'|'lifestyle'|'packaging'; url:string; alt:string; position:number; variantId?:string };
 export type ProductVariant = { id?:string; sku:string; colorName:string; colorValue:string; size?:string; price:number; enabled:boolean };
 export type Product = {
   id: string; slug: string; name: string; category: 'Lighting' | 'Objects';

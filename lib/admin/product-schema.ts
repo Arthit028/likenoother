@@ -26,6 +26,7 @@ export const productVariantSchema = z.object({
 
 export const productMediaSchema = z.object({
   id: z.string().uuid().optional(),
+  variantId: z.string().uuid().optional(),
   storagePath: z.string().trim().min(3).max(500),
   altText: z.string().trim().min(3).max(240),
   position: z.number().int().min(0).max(100),
