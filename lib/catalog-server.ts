@@ -18,6 +18,12 @@ const CATALOG_CACHE_TTL_MS=60_000;
 let catalogCache:{products:Product[];expiresAt:number}|null=null;
 let catalogRequest:Promise<Product[]>|null=null;
 
+function withCatalogTimeout<T>(request:PromiseLike<T>,timeoutMs=CATALOG_REQUEST_TIMEOUT_MS):Promise<T>{
+  let timer:ReturnType<typeof setTimeout>;
+  const timeout=new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('Catalog request timed out.')),timeoutMs)});
+  return Promise.race([Promise.resolve(request),timeout]).finally(()=>clearTimeout(timer));
+}
+
 function fetchCatalog(input:RequestInfo|URL,init?:RequestInit){
   const controller=new AbortController();
   const upstream=init?.signal;
@@ -52,7 +58,7 @@ export function catalogIsConfigured(){return Boolean(process.env.NEXT_PUBLIC_SUP
 
 async function loadCatalogProducts():Promise<Product[]>{
   const db=getCatalogDb();if(!db)return fallbackProducts;
-  const{data,error}=await db.from('products').select(productSelect).eq('status','published').order('created_at',{ascending:false});
+  const{data,error}=await withCatalogTimeout(db.from('products').select(productSelect).eq('status','published').order('created_at',{ascending:false}));
   if(error){console.warn('Catalog query unavailable; using the configured fallback.',error.message);return fallbackProducts}
   return(data as unknown as DbProduct[]).map(mapCatalogProduct);
 }
@@ -75,14 +81,18 @@ export async function getCatalogProductBySlug(slug:string){
   const cached=catalogCache&&catalogCache.expiresAt>Date.now()?catalogCache.products.find(product=>product.slug===slug):undefined;
   if(cached)return cached;
   const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.slug===slug);
-  const{data,error}=await db.from('products').select(productSelect).eq('slug',slug).eq('status','published').maybeSingle();
-  if(error||!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
+  try{
+    const{data,error}=await withCatalogTimeout(db.from('products').select(productSelect).eq('slug',slug).eq('status','published').maybeSingle());
+    if(error)return fallbackProducts.find(product=>product.slug===slug);if(!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
+  }catch{return fallbackProducts.find(product=>product.slug===slug)}
 }
 
 export async function getCatalogProductById(id:string){
   const cached=catalogCache&&catalogCache.expiresAt>Date.now()?catalogCache.products.find(product=>product.id===id):undefined;
   if(cached)return cached;
   const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.id===id);
-  const{data,error}=await db.from('products').select(productSelect).eq('id',id).eq('status','published').maybeSingle();
-  if(error||!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
+  try{
+    const{data,error}=await withCatalogTimeout(db.from('products').select(productSelect).eq('id',id).eq('status','published').maybeSingle());
+    if(error)return fallbackProducts.find(product=>product.id===id);if(!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
+  }catch{return fallbackProducts.find(product=>product.id===id)}
 }
