@@ -111,7 +111,7 @@ em { font-family:var(--font-sans) !important; font-style:italic; font-size:calc(
 .stack-frame .product-visual { width:100%; height:100%; min-height:100%; transition:filter .6s, transform 1s cubic-bezier(.2,.7,.2,1); }
 .stack-frame-space .product-visual { transform:scale(.84) rotate(-4deg); }
 .stack-frame-detail .product-visual { transform:scale(1.38) translateY(5%); }
-.desktop-gallery.light-off .product-visual { filter:saturate(.55) brightness(.7); }
+.desktop-gallery.light-off .product-visual,.desktop-gallery.light-off .uploaded-product-photo,.desktop-gallery.light-off .configured-layer-stage { filter:saturate(.55) brightness(.7); }
 .stack-frame>span { position:absolute; z-index:2; left:18px; bottom:17px; padding:8px 10px; background:#f4f1eadd; font-size:9px; letter-spacing:.12em; }
 .product-buy { position:sticky; top:20px; align-self:start; max-height:calc(100vh - 40px); overflow:auto; scrollbar-width:thin; }
 .product-photo,.uploaded-product-photo { object-fit:cover; }
@@ -161,7 +161,7 @@ body:has(.admin-workspace)>.announcement,body:has(.admin-workspace) .site-header
 .preview-banner { position:sticky; z-index:20; top:0; padding:10px; background:var(--yellow); text-align:center; font-size:10px; letter-spacing:.14em; }.admin-preview { margin:-45px clamp(-65px,-4vw,-25px) -90px; background:var(--cream); }.admin-preview .product-buy { top:38px; }
 .admin-team form { display:flex; align-items:end; gap:10px; max-width:650px; margin-bottom:25px; }.admin-team form label { flex:1; font-size:10px; text-transform:uppercase; letter-spacing:.1em; }.admin-team input { display:block; margin-top:7px; }.team-row { display:grid; grid-template-columns:1.5fr 1.5fr .5fr; gap:15px; padding:15px 0; border-top:1px solid #17171720; font-size:12px; }.team-row small { color:#706d65; }.team-row b { text-transform:uppercase; font-size:9px; }
 
-.product-gallery.light-off .product-visual { filter:saturate(.55) brightness(.7); }
+.product-gallery.light-off .product-visual,.product-gallery.light-off .uploaded-product-photo,.product-gallery.light-off .configured-layer-stage { filter:saturate(.55) brightness(.7); }
 .gallery-controls { position:absolute; top:18px; right:18px; z-index:4; display:flex; gap:6px; }
 .gallery-controls button { border:1px solid #17171766; background:#f4f1eadd; padding:8px 12px; font-size:10px; text-transform:uppercase; letter-spacing:.08em; cursor:pointer; }
 .gallery-controls button.active { background:var(--ink); color:var(--paper); }
