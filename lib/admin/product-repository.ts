@@ -41,8 +41,13 @@ export async function saveAdminProduct(db:SupabaseClient,input:ProductInput,user
   const id=input.id||productIdFromSlug(input.slug),category_id=await categoryId(db,input.category);
   const product={id,slug:input.slug,name:input.name,category_id,short_description:input.shortDescription,description:input.description,base_price:input.basePrice,lead_time:input.leadTime,dimensions:input.dimensions||null,material:input.material||null,specifications:input.specifications,care_instructions:input.careInstructions||null,warranty:input.warranty||null,shipping_info:input.shippingInfo||null,designer:input.designer||null,experience:{concept:input.storyConcept,process:input.process,modular:input.modularParts},configuration_options:input.options,status:input.status,featured:input.featured,is_new:input.isNew,seo_title:input.seoTitle||null,seo_description:input.seoDescription||null,updated_by:userId,updated_at:new Date().toISOString()};
   const{error}=await db.from('products').upsert(product,{onConflict:'id'});if(error)throw error;
-  const{error:variantDelete}=await db.from('product_variants').delete().eq('product_id',id);if(variantDelete)throw variantDelete;
-  const{error:variantError}=await db.from('product_variants').insert(input.variants.map(v=>({product_id:id,sku:v.sku,color_name:v.colorName,color_value:v.colorValue,size:v.size||null,price:v.price,enabled:v.enabled})));if(variantError)throw variantError;
+  const{data:existingVariants,error:variantReadError}=await db.from('product_variants').select('id').eq('product_id',id);if(variantReadError)throw variantReadError;
+  const existingVariantIds=new Set((existingVariants||[]).map(variant=>variant.id as string));
+  const incomingVariantIds=new Set(input.variants.flatMap(variant=>variant.id&&existingVariantIds.has(variant.id)?[variant.id]:[]));
+  const removedVariantIds=(existingVariants||[]).map(variant=>variant.id as string).filter(variantId=>!incomingVariantIds.has(variantId));
+  if(removedVariantIds.length){const{error:mediaUnlink}=await db.from('product_media').update({variant_id:null}).in('variant_id',removedVariantIds);if(mediaUnlink)throw mediaUnlink;const{error:variantDelete}=await db.from('product_variants').delete().in('id',removedVariantIds);if(variantDelete)throw variantDelete}
+  const variantsToUpsert=input.variants.map(v=>({...(v.id&&existingVariantIds.has(v.id)?{id:v.id}:{}),product_id:id,sku:v.sku,color_name:v.colorName,color_value:v.colorValue,size:v.size||null,price:v.price,enabled:v.enabled}));
+  const{error:variantError}=await db.from('product_variants').upsert(variantsToUpsert,{onConflict:'id'});if(variantError)throw variantError;
   const{data:existingMedia,error:mediaReadError}=await db.from('product_media').select('id').eq('product_id',id);if(mediaReadError)throw mediaReadError;
   const keptIds=new Set(input.media.flatMap(m=>m.id?[m.id]:[]));
   const removedIds=(existingMedia||[]).map(m=>m.id as string).filter(mediaId=>!keptIds.has(mediaId));
