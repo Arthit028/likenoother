@@ -13,9 +13,26 @@ type DbProduct={
 
 const productSelect='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,role,alt_text,position)';
 
+const CATALOG_REQUEST_TIMEOUT_MS=2500;
+const CATALOG_CACHE_TTL_MS=60_000;
+let catalogCache:{products:Product[];expiresAt:number}|null=null;
+let catalogRequest:Promise<Product[]>|null=null;
+
+function fetchCatalog(input:RequestInfo|URL,init?:RequestInit){
+  const controller=new AbortController();
+  const upstream=init?.signal;
+  const abortUpstream=()=>controller.abort(upstream?.reason);
+  if(upstream?.aborted)abortUpstream();
+  else upstream?.addEventListener('abort',abortUpstream,{once:true});
+  const timer=setTimeout(()=>controller.abort(new Error('Catalog request timed out.')),CATALOG_REQUEST_TIMEOUT_MS);
+  return fetch(input,{...init,signal:controller.signal}).finally(()=>{
+    clearTimeout(timer);upstream?.removeEventListener('abort',abortUpstream);
+  });
+}
+
 function getCatalogDb(){
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return url&&key?createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}):null;
+  return url&&key?createClient(url,key,{global:{fetch:fetchCatalog},auth:{persistSession:false,autoRefreshToken:false}}):null;
 }
 
 function stringArray(value:unknown){return Array.isArray(value)?value.filter((item):item is string=>typeof item==='string'):[]}
@@ -33,20 +50,38 @@ export function mapCatalogProduct(row:DbProduct):Product{
 
 export function catalogIsConfigured(){return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY))}
 
-export async function getCatalogProducts():Promise<Product[]>{
+async function loadCatalogProducts():Promise<Product[]>{
   const db=getCatalogDb();if(!db)return fallbackProducts;
   const{data,error}=await db.from('products').select(productSelect).eq('status','published').order('created_at',{ascending:false});
-  if(error){console.warn('Catalog query unavailable; using the configured fallback.',error.message);return[]}
+  if(error){console.warn('Catalog query unavailable; using the configured fallback.',error.message);return fallbackProducts}
   return(data as unknown as DbProduct[]).map(mapCatalogProduct);
 }
 
+export async function getCatalogProducts():Promise<Product[]>{
+  const now=Date.now();
+  if(catalogCache&&catalogCache.expiresAt>now)return catalogCache.products;
+  if(catalogRequest)return catalogRequest;
+  catalogRequest=loadCatalogProducts().then(products=>{
+    catalogCache={products,expiresAt:Date.now()+CATALOG_CACHE_TTL_MS};
+    return products;
+  }).catch(error=>{
+    console.warn('Catalog query unavailable; using the configured fallback.',error instanceof Error?error.message:'Unknown error');
+    const products=fallbackProducts;catalogCache={products,expiresAt:Date.now()+CATALOG_CACHE_TTL_MS};return products;
+  }).finally(()=>{catalogRequest=null});
+  return catalogRequest;
+}
+
 export async function getCatalogProductBySlug(slug:string){
+  const cached=catalogCache&&catalogCache.expiresAt>Date.now()?catalogCache.products.find(product=>product.slug===slug):undefined;
+  if(cached)return cached;
   const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.slug===slug);
   const{data,error}=await db.from('products').select(productSelect).eq('slug',slug).eq('status','published').maybeSingle();
   if(error||!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
 }
 
 export async function getCatalogProductById(id:string){
+  const cached=catalogCache&&catalogCache.expiresAt>Date.now()?catalogCache.products.find(product=>product.id===id):undefined;
+  if(cached)return cached;
   const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.id===id);
   const{data,error}=await db.from('products').select(productSelect).eq('id',id).eq('status','published').maybeSingle();
   if(error||!data)return undefined;return mapCatalogProduct(data as unknown as DbProduct);
