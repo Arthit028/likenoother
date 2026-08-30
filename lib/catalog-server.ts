@@ -3,15 +3,16 @@ import { products as fallbackProducts, type ConfigOption, type Product, type Pro
 
 type DbVariant={id:string;sku:string;color_name:string;color_value:string;size:string|null;price:number;enabled:boolean};
 type DbMedia={id:string;role:ProductMedia['role'];alt_text:string;position:number};
+type DbConfigLayer={id:string;option_key:string;choice_value:string;storage_path:string;alt_text:string;layer_order:number;canvas_width:number;canvas_height:number};
 type DbProduct={
   id:string;slug:string;name:string;short_description:string;description:string;base_price:number;lead_time:string;
   dimensions:string|null;material:string|null;specifications:unknown;care_instructions:string|null;warranty:string|null;
   shipping_info:string|null;designer:string|null;experience:unknown;configuration_options:unknown;status:Product['status'];
   featured:boolean;is_new:boolean;seo_title:string|null;seo_description:string|null;
-  categories:{name:string}|{name:string}[]|null;product_variants:DbVariant[]|null;product_media:DbMedia[]|null;
+  categories:{name:string}|{name:string}[]|null;product_variants:DbVariant[]|null;product_media:DbMedia[]|null;product_config_layers:DbConfigLayer[]|null;
 };
 
-const productSelect='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,role,alt_text,position)';
+const productSelect='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,role,alt_text,position),product_config_layers(id,option_key,choice_value,storage_path,alt_text,layer_order,canvas_width,canvas_height)';
 
 const CATALOG_REQUEST_TIMEOUT_MS=2500;
 const CATALOG_CACHE_TTL_MS=60_000;
@@ -51,7 +52,8 @@ export function mapCatalogProduct(row:DbProduct):Product{
   const experience:ProductExperience={concept:experienceData.concept||row.short_description,designer:row.designer||'Likenoother Studio',process:stringArray(experienceData.process),modular:stringArray(experienceData.modular),technical:stringArray(row.specifications)};
   const colors=variants.length?Array.from(new Map(variants.map(v=>[v.color_name,{name:v.color_name,value:v.color_value}])).values()):[{name:'Standard',value:'#c8c4bc'}];
   const media=(row.product_media||[]).sort((a,b)=>a.position-b.position).map(item=>({id:item.id,role:item.role,url:`/api/media/${item.id}`,alt:item.alt_text,position:item.position}));
-  return{id:row.id,slug:row.slug,name:row.name,category:category==='Objects'?'Objects':'Lighting',price:variants[0]?.price??row.base_price,description:row.description,short:row.short_description,colors,leadTime:row.lead_time,featured:row.featured,isNew:row.is_new,shape:'uploaded',dimensions:row.dimensions||'',material:row.material||'',specifications:stringArray(row.specifications),sku:variants[0]?.sku,variants:variants.map(v=>({id:v.id,sku:v.sku,colorName:v.color_name,colorValue:v.color_value,size:v.size||undefined,price:v.price,enabled:v.enabled})),options:Array.isArray(row.configuration_options)?row.configuration_options as ConfigOption[]:[],experience,media,careInstructions:row.care_instructions||'',warranty:row.warranty||'',shippingInfo:row.shipping_info||'',seoTitle:row.seo_title||'',seoDescription:row.seo_description||'',status:row.status};
+  const configLayers=(row.product_config_layers||[]).sort((a,b)=>a.layer_order-b.layer_order).map(item=>({id:item.id,optionKey:item.option_key,choiceValue:item.choice_value,url:`/api/config-media/${item.id}`,alt:item.alt_text,position:item.layer_order,layerOrder:item.layer_order,canvasWidth:item.canvas_width,canvasHeight:item.canvas_height}));
+  return{id:row.id,slug:row.slug,name:row.name,category:category==='Objects'?'Objects':'Lighting',price:variants[0]?.price??row.base_price,description:row.description,short:row.short_description,colors,leadTime:row.lead_time,featured:row.featured,isNew:row.is_new,shape:'uploaded',dimensions:row.dimensions||'',material:row.material||'',specifications:stringArray(row.specifications),sku:variants[0]?.sku,variants:variants.map(v=>({id:v.id,sku:v.sku,colorName:v.color_name,colorValue:v.color_value,size:v.size||undefined,price:v.price,enabled:v.enabled})),options:Array.isArray(row.configuration_options)?row.configuration_options as ConfigOption[]:[],configLayers,experience,media,careInstructions:row.care_instructions||'',warranty:row.warranty||'',shippingInfo:row.shipping_info||'',seoTitle:row.seo_title||'',seoDescription:row.seo_description||'',status:row.status};
 }
 
 export function catalogIsConfigured(){return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY))}

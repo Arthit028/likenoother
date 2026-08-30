@@ -1,6 +1,7 @@
 export type ColorOption = { name: string; value: string };
-export type ConfigChoice = { name: string; value: string; surcharge?: number };
-export type ConfigOption = { key: string; label: string; choices: ConfigChoice[] };
+export type ConfigChoice = { name: string; value: string; surcharge?: number; colorValue?: string };
+export type ConfigOption = { key: string; label: string; kind?: 'select'|'color'; choices: ConfigChoice[] };
+export type ConfigurableLayer = { id:string; optionKey:string; choiceValue:string; storagePath?:string; url:string; alt:string; layerOrder:number; canvasWidth:number; canvasHeight:number };
 export type ProductExperience = {
   concept: string;
   designer: string;
@@ -15,7 +16,7 @@ export type Product = {
   price: number; description: string; short: string; colors: ColorOption[];
   leadTime: string; featured?: boolean; isNew?: boolean; shape: string;
   dimensions: string; material: string; specifications: string[]; sku?: string;
-  options?: ConfigOption[]; experience?: ProductExperience;
+  options?: ConfigOption[]; configLayers?: ConfigurableLayer[]; experience?: ProductExperience;
   media?: ProductMedia[]; careInstructions?:string; warranty?:string; shippingInfo?:string;
   seoTitle?:string; seoDescription?:string; status?:'draft'|'published'|'archived';
   variants?:ProductVariant[];

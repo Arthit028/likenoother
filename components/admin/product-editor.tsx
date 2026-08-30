@@ -1,6 +1,6 @@
 'use client';
 import Link from '@/components/native-link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import { getPublishIssues, type ProductInput, type ProductMediaInput } from '@/lib/admin/product-schema';
 import { publishSavedProduct, saveProductDraft } from '@/lib/admin/product-client';
@@ -15,6 +15,9 @@ export function ProductEditor({initial,published=false}:{initial?:ProductInput;p
   const[product,setProduct]=useState<ProductInput>(initial||blank);const[media,setMedia]=useState<EditorMedia[]>(initial?.media||[]);const[saving,setSaving]=useState(false);const[uploading,setUploading]=useState(false);const[message,setMessage]=useState(published?'Product published. It is now visible in the storefront.':'');
   const[hasError,setHasError]=useState(false);const[saved,setSaved]=useState(false);const[dragging,setDragging]=useState(false);const actionInFlight=useRef(false);const messageRef=useRef<HTMLDivElement>(null);
   const publishIssues=getPublishIssues({...product,media});
+  // Keep thumbnails visible in browsers that do not paint CSS background images
+  // for blob URLs reliably (notably the hosted admin preview).
+  useEffect(()=>{document.querySelectorAll<HTMLElement>('.media-thumb').forEach(thumb=>{if(thumb.querySelector('img'))return;const match=getComputedStyle(thumb).backgroundImage.match(/url\(["']?(.*?)["']?\)/);if(!match)return;const image=document.createElement('img');image.src=match[1];image.alt='';image.loading='lazy';image.onerror=()=>{image.remove()};thumb.appendChild(image)})},[media]);
   const set=<K extends keyof ProductInput>(key:K,value:ProductInput[K])=>setProduct(current=>({...current,[key]:value}));
   async function persistDraft(){
     const draft=await saveProductDraft({...product,media});

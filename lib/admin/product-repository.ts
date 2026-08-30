@@ -4,21 +4,22 @@ import { getPublishIssues, productIdFromSlug, type ProductInput } from '@/lib/ad
 type CategoryRow={id:string;name:string};
 type VariantRow={id:string;sku:string;color_name:string;color_value:string;size:string|null;price:number;enabled:boolean};
 type MediaRow={id:string;storage_path:string;alt_text:string;position:number;role:ProductInput['media'][number]['role']};
+type ConfigLayerRow={id:string;option_key:string;choice_value:string;storage_path:string;alt_text:string;layer_order:number;canvas_width:number;canvas_height:number};
 type AdminProductRow={
   id:string;slug:string;name:string;short_description:string;description:string;base_price:number;lead_time:string;dimensions:string|null;material:string|null;
   specifications:unknown;care_instructions:string|null;warranty:string|null;shipping_info:string|null;designer:string|null;experience:unknown;configuration_options:unknown;
   status:ProductInput['status'];featured:boolean;is_new:boolean;seo_title:string|null;seo_description:string|null;
-  categories:CategoryRow|CategoryRow[]|null;product_variants:VariantRow[]|null;product_media:MediaRow[]|null;
+  categories:CategoryRow|CategoryRow[]|null;product_variants:VariantRow[]|null;product_media:MediaRow[]|null;product_config_layers:ConfigLayerRow[]|null;
 };
 
-const select='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(id,name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,storage_path,alt_text,position,role)';
+const select='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(id,name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,storage_path,alt_text,position,role),product_config_layers(id,option_key,choice_value,storage_path,alt_text,layer_order,canvas_width,canvas_height)';
 const stringArray=(value:unknown)=>Array.isArray(value)?value.filter((item):item is string=>typeof item==='string'):[];
 const record=(value:unknown)=>value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
 
 export function mapAdminProduct(row:AdminProductRow):ProductInput{
   const category=Array.isArray(row.categories)?row.categories[0]?.name:row.categories?.name;
   const experience=record(row.experience);
-  return{id:row.id,name:row.name,slug:row.slug,category:category==='Objects'?'Objects':'Lighting',shortDescription:row.short_description,description:row.description,basePrice:row.base_price,leadTime:row.lead_time,dimensions:row.dimensions||'',material:row.material||'',specifications:stringArray(row.specifications),careInstructions:row.care_instructions||'',warranty:row.warranty||'',shippingInfo:row.shipping_info||'',designer:row.designer||'Likenoother Studio',storyConcept:typeof experience.concept==='string'?experience.concept:'',process:stringArray(experience.process),modularParts:stringArray(experience.modular),options:Array.isArray(row.configuration_options)?row.configuration_options as ProductInput['options']:[],variants:(row.product_variants||[]).map(v=>({id:v.id,sku:v.sku,colorName:v.color_name,colorValue:v.color_value,size:v.size||'Standard',price:v.price,enabled:v.enabled})),media:(row.product_media||[]).sort((a,b)=>a.position-b.position).map(m=>({id:m.id,storagePath:m.storage_path,altText:m.alt_text,position:m.position,role:m.role})),status:row.status,featured:row.featured,isNew:row.is_new,seoTitle:row.seo_title||'',seoDescription:row.seo_description||''};
+  return{id:row.id,name:row.name,slug:row.slug,category:category==='Objects'?'Objects':'Lighting',shortDescription:row.short_description,description:row.description,basePrice:row.base_price,leadTime:row.lead_time,dimensions:row.dimensions||'',material:row.material||'',specifications:stringArray(row.specifications),careInstructions:row.care_instructions||'',warranty:row.warranty||'',shippingInfo:row.shipping_info||'',designer:row.designer||'Likenoother Studio',storyConcept:typeof experience.concept==='string'?experience.concept:'',process:stringArray(experience.process),modularParts:stringArray(experience.modular),options:Array.isArray(row.configuration_options)?row.configuration_options as ProductInput['options']:[],configLayers:(row.product_config_layers||[]).sort((a,b)=>a.layer_order-b.layer_order).map(layer=>({id:layer.id,optionKey:layer.option_key,choiceValue:layer.choice_value,storagePath:layer.storage_path,altText:layer.alt_text,layerOrder:layer.layer_order,canvasWidth:layer.canvas_width,canvasHeight:layer.canvas_height})),variants:(row.product_variants||[]).map(v=>({id:v.id,sku:v.sku,colorName:v.color_name,colorValue:v.color_value,size:v.size||'Standard',price:v.price,enabled:v.enabled})),media:(row.product_media||[]).sort((a,b)=>a.position-b.position).map(m=>({id:m.id,storagePath:m.storage_path,altText:m.alt_text,position:m.position,role:m.role})),status:row.status,featured:row.featured,isNew:row.is_new,seoTitle:row.seo_title||'',seoDescription:row.seo_description||''};
 }
 
 export async function listAdminProducts(db:SupabaseClient){
@@ -50,6 +51,14 @@ export async function saveAdminProduct(db:SupabaseClient,input:ProductInput,user
   if(existing.length){const{error:mediaUpdate}=await db.from('product_media').upsert(existing,{onConflict:'id'});if(mediaUpdate)throw mediaUpdate}
   const added=input.media.filter(m=>!m.id).map(m=>({product_id:id,storage_path:m.storagePath,alt_text:m.altText,position:m.position,role:m.role}));
   if(added.length){const{error:mediaInsert}=await db.from('product_media').insert(added);if(mediaInsert)throw mediaInsert}
+  const{data:existingLayers,error:layerReadError}=await db.from('product_config_layers').select('id').eq('product_id',id);if(layerReadError)throw layerReadError;
+  const keptLayerIds=new Set(input.configLayers.flatMap(layer=>layer.id?[layer.id]:[]));
+  const removedLayerIds=(existingLayers||[]).map(layer=>layer.id as string).filter(layerId=>!keptLayerIds.has(layerId));
+  if(removedLayerIds.length){const{error:layerDelete}=await db.from('product_config_layers').delete().in('id',removedLayerIds);if(layerDelete)throw layerDelete}
+  const existingLayersToUpdate=input.configLayers.filter(layer=>layer.id).map(layer=>({id:layer.id,product_id:id,option_key:layer.optionKey,choice_value:layer.choiceValue,storage_path:layer.storagePath,alt_text:layer.altText,layer_order:layer.layerOrder,canvas_width:layer.canvasWidth,canvas_height:layer.canvasHeight,updated_at:new Date().toISOString()}));
+  if(existingLayersToUpdate.length){const{error:layerUpdate}=await db.from('product_config_layers').upsert(existingLayersToUpdate,{onConflict:'id'});if(layerUpdate)throw layerUpdate}
+  const newLayers=input.configLayers.filter(layer=>!layer.id).map(layer=>({product_id:id,option_key:layer.optionKey,choice_value:layer.choiceValue,storage_path:layer.storagePath,alt_text:layer.altText,layer_order:layer.layerOrder,canvas_width:layer.canvasWidth,canvas_height:layer.canvasHeight}));
+  if(newLayers.length){const{error:layerInsert}=await db.from('product_config_layers').insert(newLayers);if(layerInsert)throw layerInsert}
   await db.from('product_audit_log').insert({product_id:id,actor_id:userId,action:input.id?'update':'create',details:{slug:input.slug,status:input.status}});
   return id;
 }

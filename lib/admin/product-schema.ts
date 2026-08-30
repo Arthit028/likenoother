@@ -4,11 +4,13 @@ const choiceSchema = z.object({
   name: z.string().trim().min(1).max(80),
   value: z.string().trim().min(1).max(80),
   surcharge: z.number().int().min(0).optional(),
+  colorValue: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
 const optionSchema = z.object({
   key: z.string().trim().regex(/^[a-z0-9-]+$/).max(60),
   label: z.string().trim().min(1).max(80),
+  kind: z.enum(['select', 'color']).default('select'),
   choices: z.array(choiceSchema).min(1).max(20),
 });
 
@@ -28,6 +30,17 @@ export const productMediaSchema = z.object({
   altText: z.string().trim().min(3).max(240),
   position: z.number().int().min(0).max(100),
   role: z.enum(['hero', 'front', 'side', 'detail', 'lifestyle', 'packaging']),
+});
+
+export const productConfigLayerSchema = z.object({
+  id: z.string().uuid().optional(),
+  optionKey: z.string().trim().regex(/^[a-z0-9-]+$/).max(60),
+  choiceValue: z.string().trim().min(1).max(80),
+  storagePath: z.string().trim().min(3).max(500),
+  altText: z.string().trim().min(3).max(240),
+  layerOrder: z.number().int().min(0).max(100),
+  canvasWidth: z.number().int().min(1).max(10000).default(1600),
+  canvasHeight: z.number().int().min(1).max(10000).default(1600),
 });
 
 export const productInputSchema = z.object({
@@ -50,6 +63,7 @@ export const productInputSchema = z.object({
   process: z.array(z.string().trim().min(1).max(160)).max(20).default([]),
   modularParts: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
   options: z.array(optionSchema).max(12).default([]),
+  configLayers: z.array(productConfigLayerSchema).max(100).default([]),
   variants: z.array(productVariantSchema).min(1).max(100),
   media: z.array(productMediaSchema).max(40).default([]),
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
@@ -57,11 +71,27 @@ export const productInputSchema = z.object({
   isNew: z.boolean().default(false),
   seoTitle: z.string().trim().max(160).default(''),
   seoDescription: z.string().trim().max(320).default(''),
+}).superRefine((product, context) => {
+  const seen = new Set<string>();
+  product.configLayers.forEach((layer, index) => {
+    const option = product.options.find(candidate => candidate.key === layer.optionKey);
+    if (!option) {
+      context.addIssue({ code: 'custom', path: ['configLayers', index, 'optionKey'], message: 'Must match a configured option.' });
+      return;
+    }
+    if (!option.choices.some(choice => choice.value === layer.choiceValue)) {
+      context.addIssue({ code: 'custom', path: ['configLayers', index, 'choiceValue'], message: 'Must match a choice in that option.' });
+    }
+    const key = `${layer.optionKey}::${layer.choiceValue}`;
+    if (seen.has(key)) context.addIssue({ code: 'custom', path: ['configLayers', index], message: 'Only one layer is allowed for each option choice.' });
+    seen.add(key);
+  });
 });
 
 export type ProductInput = z.infer<typeof productInputSchema>;
 export type ProductVariantInput = z.infer<typeof productVariantSchema>;
 export type ProductMediaInput = z.infer<typeof productMediaSchema>;
+export type ProductConfigLayerInput = z.infer<typeof productConfigLayerSchema>;
 
 export function productIdFromSlug(slug:string){return slug.replace(/[^a-z0-9-]/g,'').slice(0,80)}
 
