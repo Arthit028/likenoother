@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
 import { getConfiguredPrice } from '@/lib/catalog';
 import { getCatalogProductById } from '@/lib/catalog-server';
+import { stripeAmountTHB } from '@/lib/checkout';
 
 const schema = z.object({ items: z.array(z.object({ productId: z.string(), color: z.string(), quantity: z.number().int().min(1).max(10), options: z.record(z.string(), z.string()).optional() })).min(1).max(20) });
 
@@ -19,7 +20,9 @@ export async function POST(request: Request) {
       if(p.variants?.length&&!variant)throw new Error(`The selected ${p.name} variant is unavailable.`);
       const options = item.options || {};
       for (const option of p.options || []) if (!option.choices.some(choice => choice.value === options[option.key])) throw new Error(`The selected ${option.label.toLowerCase()} is unavailable.`);
-      return { item, p, color, variant, options, unitAmount: getConfiguredPrice(p, options, item.color) * 100 };
+      // THB is a zero-decimal Stripe currency: unit_amount is whole baht,
+      // not satang. Prices are re-read from the server catalog above.
+      return { item, p, color, variant, options, unitAmount: stripeAmountTHB(getConfiguredPrice(p, options, item.color)) };
     }));
     const key = process.env.STRIPE_SECRET_KEY;
     if (!key) return NextResponse.json({ error: 'Checkout is ready for Stripe test mode. Add STRIPE_SECRET_KEY to activate secure payments.' }, { status: 503 });
