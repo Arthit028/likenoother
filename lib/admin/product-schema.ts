@@ -73,6 +73,22 @@ export const productInputSchema = z.object({
   seoTitle: z.string().trim().max(160).default(''),
   seoDescription: z.string().trim().max(320).default(''),
 }).superRefine((product, context) => {
+  const variantIds = new Set<string>();
+  const skus = new Set<string>();
+  product.variants.forEach((variant,index)=>{
+    if(variant.id && variantIds.has(variant.id)) context.addIssue({code:'custom',path:['variants',index,'id'],message:'Duplicate variant ID.'});
+    if(variant.id)variantIds.add(variant.id);
+    const sku=variant.sku.toUpperCase();
+    if(skus.has(sku))context.addIssue({code:'custom',path:['variants',index,'sku'],message:'Each variant needs a unique SKU.'});
+    skus.add(sku);
+  });
+  const mediaIds = new Set<string>();
+  product.media.forEach((media,index)=>{
+    if(media.variantId&&!variantIds.has(media.variantId))context.addIssue({code:'custom',path:['media',index,'variantId'],message:'Choose a colour belonging to this product.'});
+    const key=media.id||media.storagePath;
+    if(mediaIds.has(key))context.addIssue({code:'custom',path:['media',index],message:'Duplicate photo record.'});
+    mediaIds.add(key);
+  });
   const seen = new Set<string>();
   product.configLayers.forEach((layer, index) => {
     const option = product.options.find(candidate => candidate.key === layer.optionKey);

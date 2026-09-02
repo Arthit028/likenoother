@@ -42,7 +42,8 @@ export const journal = [
 
 export const formatTHB = (amount:number) => new Intl.NumberFormat('en-TH',{style:'currency',currency:'THB',maximumFractionDigits:0}).format(amount);
 export const findProduct = (slug:string) => products.find((p)=>p.slug===slug);
-export function getConfiguredPrice(product:Product, selections:Record<string,string>={},colorName?:string){
-  const base=colorName?product.variants?.find(variant=>variant.enabled&&variant.colorName===colorName)?.price??product.price:product.price;
+export function getConfiguredPrice(product:Product, selections:Record<string,string>={},colorName?:string,variantId?:string){
+  const variant=product.variants?.find(variant=>variant.enabled&&(variantId?variant.id===variantId:variant.colorName===colorName));
+  const base=variant?.price??product.price;
   return base + (product.options||[]).reduce((total,option)=>total+(option.choices.find(choice=>choice.value===selections[option.key])?.surcharge||0),0);
 }

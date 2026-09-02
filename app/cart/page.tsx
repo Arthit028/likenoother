@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import Link from '@/components/native-link';
-import { formatTHB, getConfiguredPrice } from '@/lib/catalog';
+import { formatTHB } from '@/lib/catalog';
+import Image from 'next/image';
+import { cartLineKey, cartLinePrice } from '@/lib/cart';
+import { resolveVariant, selectionAvailable, variantGallery } from '@/lib/product-variants';
 import { ProductVisual } from '@/components/product-visual';
 import { useStore } from '@/components/store-provider';
 
@@ -12,12 +15,8 @@ export default function CartPage() {
   const store = useStore();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
-  const total = store.items.reduce(
-    (sum, item) =>
-      sum +
-      (store.catalog.find((product) => product.id === item.productId) ? getConfiguredPrice(store.catalog.find((product) => product.id === item.productId)!, item.options, item.color) : 0) * item.quantity,
-    0,
-  );
+  const total=store.items.reduce((sum,item)=>sum+cartLinePrice(store.catalog.find(p=>p.id===item.productId),item)*item.quantity,0);
+  const unavailable=store.items.some(item=>{const product=store.catalog.find(p=>p.id===item.productId);return !product||!selectionAvailable(product,item)});
 
   async function checkout() {
     setLoading(true);
@@ -26,7 +25,7 @@ export default function CartPage() {
       const response = await fetch('/api/checkout/session', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ items: store.items }),
+        body: JSON.stringify({ items: store.items, note: store.note }),
       });
       const data: unknown = await response.json();
       const payload: CheckoutResponse =
@@ -71,19 +70,21 @@ export default function CartPage() {
               const product = store.catalog.find(
                 (candidate) => candidate.id === item.productId,
               );
-              if (!product) return null;
+              if (!product||!selectionAvailable(product,item)) return <article key={cartLineKey(item)}><p>{product?.name||'Product'} · {item.color} is currently unavailable. Remove it or choose another colour.</p><button onClick={()=>store.remove(index)}>Remove</button></article>;
+              const variant=resolveVariant(product,item);
+              const hero=variantGallery(product.media,variant?.id)[0];
               const color =
-                product.colors.find((candidate) => candidate.name === item.color) ||
+                product.colors.find((candidate) => candidate.name === (variant?.colorName||item.color)) ||
                 product.colors[0];
               return (
-                <article key={`${product.id}-${item.color}-${JSON.stringify(item.options || {})}`}>
-                  <ProductVisual shape={product.shape} color={color.value} />
+                <article key={cartLineKey(item)}>
+                  {hero?<div style={{position:'relative',minHeight:140}}><Image src={hero.url} alt={hero.alt} fill sizes="180px" style={{objectFit:'contain'}}/></div>:<ProductVisual shape={product.shape} color={color.value} />}
                   <div>
                     <p>{product.category}</p>
                     <Link href={`/products/${product.slug}`}>
                       <h2>{product.name}</h2>
                     </Link>
-                    <span>{item.color}{item.options && Object.keys(item.options).length ? ` · ${Object.values(item.options).join(' · ')}` : ''}</span>
+                    <span>{variant?.colorName||item.color}{item.options && Object.keys(item.options).length ? ` · ${Object.values(item.options).join(' · ')}` : ''}</span>
                     <small>{product.leadTime}</small>
                     <div className="quantity">
                       <button onClick={() => store.update(index, item.quantity - 1)}>−</button>
@@ -92,12 +93,17 @@ export default function CartPage() {
                     </div>
                   </div>
                   <aside>
-                    <b>{formatTHB(getConfiguredPrice(product, item.options, item.color) * item.quantity)}</b>
+                    <b>{formatTHB(cartLinePrice(product,item) * item.quantity)}</b>
                     <button onClick={() => store.remove(index)}>Remove</button>
                   </aside>
                 </article>
               );
             })}
+            <div className="cart-note">
+              <label htmlFor="seller-note">Note to seller <span>(optional)</span></label>
+              <textarea id="seller-note" rows={4} maxLength={500} disabled={loading} value={store.note} onChange={event=>store.setNote(event.target.value)} placeholder="Add delivery details or a message about your order." />
+              <small>{store.note.length}/500</small>
+            </div>
           </section>
           <aside className="order-summary">
             <h2>Order summary</h2>
@@ -117,9 +123,10 @@ export default function CartPage() {
               VAT included where applicable. Delivery addresses are limited to
               Thailand.
             </small>
-            <button className="add-button" disabled={loading} onClick={checkout}>
+            <button className="add-button" disabled={loading||unavailable} onClick={checkout}>
               {loading ? 'Opening secure checkout…' : 'Secure checkout'} <span>↗</span>
             </button>
+            {unavailable&&<p role="alert">Remove unavailable items before checkout.</p>}
             {message && <p className="checkout-message">{message}</p>}
             <p className="payment-note">
               Cards + PromptPay · Securely processed by Stripe

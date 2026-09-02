@@ -1,0 +1,11 @@
+alter table public.orders add column if not exists tracking_url text;
+alter table public.orders add column if not exists tracking_token uuid not null default gen_random_uuid();
+create unique index if not exists orders_tracking_token_key on public.orders(tracking_token);
+create index if not exists orders_status_created_idx on public.orders(status,created_at desc);
+create table if not exists public.order_status_events(id uuid primary key default gen_random_uuid(),order_id uuid not null references public.orders(id) on delete cascade,status public.order_status not null,actor_id uuid references public.profiles(id),source text not null check(source in('checkout','stripe','admin','migration')),created_at timestamptz not null default now(),unique(order_id,status));
+create table if not exists public.order_email_deliveries(id uuid primary key default gen_random_uuid(),order_id uuid not null references public.orders(id) on delete cascade,kind text not null check(kind in('buyer_payment','seller_payment','buyer_shipped','buyer_refund')),recipient text not null,status text not null default 'pending' check(status in('pending','sent','failed')),provider_id text,error text,attempts int not null default 0,sent_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(order_id,kind,recipient));
+create table if not exists public.tracking_lookup_limits(key_hash text primary key,window_started_at timestamptz not null default now(),attempts int not null default 1);
+alter table public.order_status_events enable row level security;
+alter table public.order_email_deliveries enable row level security;
+alter table public.tracking_lookup_limits enable row level security;
+insert into public.order_status_events(order_id,status,source,created_at) select id,status,'migration',updated_at from public.orders on conflict(order_id,status) do nothing;

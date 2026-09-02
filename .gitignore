@@ -38,5 +38,12 @@ next-env.d.ts
 /outputs/
 /work/
 
+# Impeccable ephemeral working files (shared PRODUCT/DESIGN context remains trackable)
+.impeccable/critique/
+.impeccable/polish/
+.impeccable/live/
+.impeccable/mocks/
+.impeccable/config.local.json
+
 .vercel
 .env*

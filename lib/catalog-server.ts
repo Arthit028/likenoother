@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { products as fallbackProducts, type ConfigOption, type Product, type ProductExperience, type ProductMedia } from '@/lib/catalog';
 
-type DbVariant={id:string;sku:string;color_name:string;color_value:string;size:string|null;price:number;enabled:boolean};
+type DbVariant={id:string;sku:string;color_name:string;color_value:string;size:string|null;price:number;enabled:boolean;updated_at:string};
 type DbMedia={id:string;variant_id:string|null;role:ProductMedia['role'];alt_text:string;position:number};
 type DbConfigLayer={id:string;option_key:string;choice_value:string;storage_path:string;alt_text:string;layer_order:number;canvas_width:number;canvas_height:number};
 type DbProduct={
@@ -12,12 +12,23 @@ type DbProduct={
   categories:{name:string}|{name:string}[]|null;product_variants:DbVariant[]|null;product_media:DbMedia[]|null;product_config_layers:DbConfigLayer[]|null;
 };
 
-const productSelect='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(name),product_variants(id,sku,color_name,color_value,size,price,enabled),product_media(id,variant_id,role,alt_text,position),product_config_layers(id,option_key,choice_value,storage_path,alt_text,layer_order,canvas_width,canvas_height)';
+const productSelect='id,slug,name,short_description,description,base_price,lead_time,dimensions,material,specifications,care_instructions,warranty,shipping_info,designer,experience,configuration_options,status,featured,is_new,seo_title,seo_description,categories(name),product_variants(id,sku,color_name,color_value,size,price,enabled,updated_at),product_media(id,variant_id,role,alt_text,position),product_config_layers(id,option_key,choice_value,storage_path,alt_text,layer_order,canvas_width,canvas_height)';
 
 const CATALOG_REQUEST_TIMEOUT_MS=2500;
-const CATALOG_CACHE_TTL_MS=300_000;
-let catalogCache:{products:Product[];expiresAt:number}|null=null;
-let catalogRequest:Promise<Product[]>|null=null;
+
+export class CatalogUnavailableError extends Error {
+  constructor(){super('We could not verify current product prices. Please try checkout again shortly.')}
+}
+
+// Payments must bypass the storefront cache and must never use demo products.
+export async function getCheckoutProductById(id:string){
+  const db=getCatalogDb();if(!db)throw new CatalogUnavailableError();
+  try{
+    const {data,error}=await withCatalogTimeout(db.from('products').select(productSelect).eq('id',id).eq('status','published').maybeSingle());
+    if(error)throw error;
+    return data?mapCatalogProduct(data as unknown as DbProduct):undefined;
+  }catch{throw new CatalogUnavailableError()}
+}
 
 function withCatalogTimeout<T>(request:PromiseLike<T>,timeoutMs=CATALOG_REQUEST_TIMEOUT_MS):Promise<T>{
   let timer:ReturnType<typeof setTimeout>;
@@ -46,7 +57,7 @@ function stringArray(value:unknown){return Array.isArray(value)?value.filter((it
 function objectValue<T>(value:unknown,fallback:T):T{return value&&typeof value==='object'&&!Array.isArray(value)?value as T:fallback}
 
 export function mapCatalogProduct(row:DbProduct):Product{
-  const variants=(row.product_variants||[]).filter(v=>v.enabled);
+  const variants=[...(row.product_variants||[])].sort((a,b)=>a.updated_at.localeCompare(b.updated_at)).filter(v=>v.enabled);
   const category=Array.isArray(row.categories)?row.categories[0]?.name:row.categories?.name;
   const experienceData=objectValue<{concept?:string;process?:string[];modular?:string[]}>(row.experience,{});
   const experience:ProductExperience={concept:experienceData.concept||row.short_description,designer:row.designer||'Likenoother Studio',process:stringArray(experienceData.process),modular:stringArray(experienceData.modular),technical:stringArray(row.specifications)};
@@ -66,22 +77,14 @@ async function loadCatalogProducts():Promise<Product[]>{
 }
 
 export async function getCatalogProducts():Promise<Product[]>{
-  const now=Date.now();
-  if(catalogCache&&catalogCache.expiresAt>now)return catalogCache.products;
-  if(catalogRequest)return catalogRequest;
-  catalogRequest=loadCatalogProducts().then(products=>{
-    catalogCache={products,expiresAt:Date.now()+CATALOG_CACHE_TTL_MS};
-    return products;
-  }).catch(error=>{
+  try{return await loadCatalogProducts()}
+  catch(error){
     console.warn('Catalog query unavailable; using the configured fallback.',error instanceof Error?error.message:'Unknown error');
-    const products=fallbackProducts;catalogCache={products,expiresAt:Date.now()+CATALOG_CACHE_TTL_MS};return products;
-  }).finally(()=>{catalogRequest=null});
-  return catalogRequest;
+    return fallbackProducts;
+  }
 }
 
 export async function getCatalogProductBySlug(slug:string){
-  const cached=catalogCache&&catalogCache.expiresAt>Date.now()?catalogCache.products.find(product=>product.slug===slug):undefined;
-  if(cached)return cached;
   const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.slug===slug);
   try{
     const{data,error}=await withCatalogTimeout(db.from('products').select(productSelect).eq('slug',slug).eq('status','published').maybeSingle());
@@ -90,8 +93,6 @@ export async function getCatalogProductBySlug(slug:string){
 }
 
 export async function getCatalogProductById(id:string){
-  const cached=catalogCache&&catalogCache.expiresAt>Date.now()?catalogCache.products.find(product=>product.id===id):undefined;
-  if(cached)return cached;
   const db=getCatalogDb();if(!db)return fallbackProducts.find(product=>product.id===id);
   try{
     const{data,error}=await withCatalogTimeout(db.from('products').select(productSelect).eq('id',id).eq('status','published').maybeSingle());

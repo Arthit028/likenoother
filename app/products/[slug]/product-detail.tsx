@@ -1,27 +1,33 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from '@/components/native-link';
 import { ProductVisual } from '@/components/product-visual';
 import { ProductCard } from '@/components/product-card';
 import { formatTHB, getConfiguredPrice, type ConfigOption, type Product, type ProductMedia } from '@/lib/catalog';
 import { getConfiguredLayers } from '@/lib/configurable-media';
+import { optionsForColor, primaryColorOption, resolveVariant, variantGallery, selectionAvailable } from '@/lib/product-variants';
 import { useStore } from '@/components/store-provider';
 
 export function ProductDetail({ product, related=[], preview=false }: { product: Product; related?:Product[]; preview?:boolean }) {
   const [color, setColor] = useState(product.colors[0]);
+  const [variantId, setVariantId] = useState(product.variants?.find(variant=>variant.enabled)?.id);
   const [qty, setQty] = useState(1);
   const [view, setView] = useState(0);
   const [lightOn, setLightOn] = useState(true);
-  const [selections, setSelections] = useState<Record<string, string>>(() => Object.fromEntries((product.options || []).map(option => [option.key, option.choices[0].value])));
+  const [selections, setSelections] = useState<Record<string, string>>(() => optionsForColor(product, product.colors[0].name));
   const { add } = useStore();
-  const activeColor = useMemo(() => { const option = (product.options || []).find(candidate => candidate.kind === 'color' && (candidate.key === 'main-color' || candidate.key === 'colour' || candidate.key === 'color')); const choice = option ? option.choices.find(candidate => candidate.value === selections[option.key]) : undefined; return choice ? { name: choice.name, value: choice.colorValue || color.value } : color; }, [product.options, selections, color]);
-  const price = useMemo(() => getConfiguredPrice(product, selections, activeColor.name), [product, selections, activeColor.name]);
-  const configuredLayers = useMemo(() => getConfiguredLayers(product, selections), [product, selections]);
-  const hasPartColorOptions = (product.options || []).some(option => option.kind === 'color');
+  const selectedVariant = resolveVariant(product, {variantId, color:color.name});
+  const activeColor = selectedVariant ? {name:selectedVariant.colorName,value:selectedVariant.colorValue} : color;
+  const price = getConfiguredPrice(product, selections, activeColor.name, selectedVariant?.id);
+  const selectedPhotos = variantGallery(product.media,selectedVariant?.id);
+  const configuredLayers = product.media?.some(item=>item.variantId===selectedVariant?.id)&&selectedVariant?.id ? null : getConfiguredLayers(product,selections);
   const experience = product.experience;
-  const selectedVariantId=product.variants?.find(variant=>variant.enabled&&variant.colorName===activeColor.name)?.id;
-  const gallery=useMemo(()=>{const media=product.media||[];if(!media.length)return [null,null,null] as null[];const defaultHero=media.find(item=>item.role==='hero'&&!item.variantId)||media.find(item=>item.role==='hero');const colorHero=selectedVariantId?media.find(item=>item.role==='hero'&&item.variantId===selectedVariantId):undefined;const hero=colorHero||defaultHero;if(!hero)return media;const heroIndex=media.findIndex(item=>item.role==='hero');return heroIndex<0?media:media.map((item,index)=>index===heroIndex?hero:item)},[product.media,selectedVariantId]);
+  const gallery: (ProductMedia|null)[] = selectedPhotos.length ? selectedPhotos : product.media?.length ? [null] : [null,null,null];
+  const available = selectionAvailable(product,{variantId,color:color.name});
+  function chooseColor(next:{name:string;value:string},id?:string){
+    setColor(next);setVariantId(id);setView(0);setSelections(current=>optionsForColor(product,next.name,current));
+  }
   const categoryHref = `/shop?category=${product.category.toLowerCase()}`;
   const detailSections=[{title:'Details & dimensions',content:<><p>{product.dimensions}</p><p>{product.description}</p></>},{title:'Materials & care',content:<><p>{product.material}</p><p>{product.careInstructions||'Wipe with a soft, dry cloth. Do not expose to high heat.'}</p></>},{title:'Technical information',content:<ul>{(experience?.technical||product.specifications).map(item=><li key={item}>{item}</li>)}</ul>},{title:'Warranty',content:<p>{product.warranty||'Two-year limited warranty for lighting and one year for non-electrical objects.'}</p>},{title:'Shipping & returns',content:<p>{product.shippingInfo||'Made to order in Bangkok with free shipping across Thailand.'}</p>},{title:'Made-to-order journey',content:<p>ORDER → PRINT → FINISH → TEST → SHIP. Your piece is made in Bangkok after checkout and tracked from our studio to your room.</p>}];
 
@@ -43,15 +49,15 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
         <h1>{product.name}</h1>
         <p className="product-price">{formatTHB(price)}</p>
         <p className="product-short">{product.short}</p>
-        {!hasPartColorOptions&&<><div className="option-head"><b>Colour</b><span>{color.name}</span></div><div className="large-swatches">{product.colors.map(c => <button key={c.name} onClick={() => setColor(c)} className={c.name === color.name ? 'active' : ''} style={{ background: c.value }} aria-label={c.name} />)}</div></>}
-        {(product.options || []).map(option => <ConfigOptionControl key={option.key} option={option} value={selections[option.key]} onChange={value => setSelections(current => ({ ...current, [option.key]: value }))} />)}
-        <div className="buy-row"><div className="quantity"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(qty + 1)} aria-label="Increase quantity">+</button></div><button className="add-button" disabled={preview} onClick={() => {if(!preview)add(product, activeColor.name, qty, selections)}}>{preview?'Preview only':'Add to bag'} <span>↗</span></button></div>
+        <div className="option-head"><b>Colour</b><span>{activeColor.name}{selectedVariant?.size && selectedVariant.size!=='Standard' ? ' · '+selectedVariant.size : ''}</span></div>
+        <div className="large-swatches">{product.variants ? product.variants.filter(v=>v.enabled).map(v=><button key={v.id||v.sku} type="button" onClick={()=>chooseColor({name:v.colorName,value:v.colorValue},v.id)} className={v===selectedVariant?'active':''} style={{background:v.colorValue}} aria-label={v.colorName+(v.size&&v.size!=='Standard'?' · '+v.size:'')} aria-pressed={v===selectedVariant}/>) : product.colors.map(c=><button key={c.name} type="button" onClick={()=>chooseColor(c)} className={c.name===color.name?'active':''} style={{background:c.value}} aria-label={c.name} aria-pressed={c.name===color.name}/>)}</div>
+        {(product.options || []).filter(option=>option!==primaryColorOption(product)).map(option => <ConfigOptionControl key={option.key} option={option} value={selections[option.key]} onChange={value => {setView(0);setSelections(current => ({ ...current, [option.key]: value }));}} />)}
+        <div className="buy-row"><div className="quantity"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(Math.min(10, qty + 1))} aria-label="Increase quantity">+</button></div><button className="add-button" disabled={preview||!available} onClick={() => {if(!preview)add(product, activeColor.name, qty, selections, selectedVariant?.id)}}>{preview?'Preview only':!available?'Unavailable':'Add to bag'} <span>↗</span></button></div>
         <p className="delivery-dot">● {product.leadTime} · Free shipping across Thailand</p>
-        <p className="product-sku">SKU {product.sku || `LNO-${product.id.toUpperCase()}`}</p>
+        <p className="product-sku">SKU {selectedVariant?.sku || product.sku || `LNO-${product.id.toUpperCase()}`}</p>
         {detailSections.map((section,index)=><details key={section.title} open={index===0}><summary>{section.title}<span>+</span></summary><div>{section.content}</div></details>)}
       </div>
     </section>
-    {experience?.modular && <section className="modular-system"><div><p className="eyebrow">Modular system / Pivot</p><h2>One system.<br /><em>Many possibilities.</em></h2><p>Build the object from its essential parts, then make it yours. Change the balance without changing the point of view.</p></div><div className="modular-steps">{experience.modular.map((part, i) => <div key={part} className={i === 0 ? 'active' : ''}><span>0{i + 1}</span><b>{part}</b><i /></div>)}</div></section>}
     <section className="product-story"><div><p className="eyebrow">The idea</p><h2>{experience?.concept || 'Designed around'}<br /><em>a softer room.</em></h2><p>{product.description}</p><p className="designer-credit">Designed by {experience?.designer || 'Likenoother Studio'} · Made in Bangkok</p></div><div className="story-art"><ProductVisual shape={product.shape} color={activeColor.value} /></div></section>
     <section className="maker-strip"><span>01 / DIGITAL FORM</span><span>02 / PRINTED TO ORDER</span><span>03 / FINISHED BY HAND</span><b>13°45′N / 100°30′E</b></section>
     <section className="section"><div className="section-head"><h2>You may also<br /><em>live with.</em></h2><Link href="/shop">View all ↗</Link></div><div className="product-grid related-grid">{related.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}</div></section>
