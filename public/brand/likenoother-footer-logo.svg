@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title">
+  <title id="title">Like no other</title>
+  <g transform="rotate(-7 110 110)" fill="none" stroke="#fff" stroke-width="4">
+    <rect x="12" y="12" width="196" height="196"/>
+  </g>
+  <g transform="rotate(-7 110 110)" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="700" letter-spacing="-2">
+    <text x="28" y="65">LIKE</text>
+    <text x="28" y="112">NO</text>
+    <text x="28" y="161">OTHER!</text>
+  </g>
+</svg>

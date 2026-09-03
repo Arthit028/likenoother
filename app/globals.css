@@ -19,7 +19,7 @@ button { color:inherit; font:inherit; border-radius:999px; }
 .hero { min-height:calc(100vh - 108px); display:grid; grid-template-columns:45% 55%; position:relative; overflow:hidden; border-bottom:1px solid rgba(41,41,41,.2); }
 .hero-copy { padding:clamp(60px,9vw,130px) 4vw 60px; position:relative; z-index:2; }
 .eyebrow { margin:0 0 36px; font-size:11px; text-transform:uppercase; letter-spacing:.18em; }
-.hero h1 { margin:0; font-size:clamp(62px,7.5vw,118px); font-weight:500; line-height:.82; letter-spacing:-.065em; }
+.hero h1 { margin:0; font-size:clamp(62px,7.5vw,118px); font-weight:700; line-height:.82; letter-spacing:-.065em; }
 .hero h1 em { font-family:var(--font-serif),serif; font-weight:400; color:var(--red); }
 .hero-intro { max-width:430px; margin:48px 0 36px; font-size:16px; line-height:1.55; }
 .primary-cta { width:230px; display:flex; justify-content:space-between; padding:15px 0; border-top:1px solid; border-bottom:1px solid; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
@@ -78,3 +78,60 @@ button { color:inherit; font:inherit; border-radius:999px; }
 
 @media(max-width:1050px){.product-grid,.shop-grid{grid-template-columns:repeat(2,1fr)}.card-visual{height:470px}.shop-hero{grid-template-columns:1fr}.shop-hero h1{margin:20px 0}.shop-tools{grid-template-columns:1fr 1fr}.product-main{grid-template-columns:1fr}.product-gallery{height:700px}.process-feature{grid-template-columns:1fr}.process-art{min-height:650px}.campaign{grid-template-columns:1fr}.campaign-objects{min-height:550px}.intro-strip{grid-template-columns:1fr 1fr}.cart-layout{grid-template-columns:1fr}.order-summary{position:static}.info-page>header{grid-template-columns:1fr}.info-page>header h1{margin:30px 0}.admin-page{grid-template-columns:1fr}.admin-page>aside{display:none}}
 @media(max-width:700px){.announcement{font-size:8px;text-align:center}.site-header{grid-template-columns:auto 1fr auto;height:65px}.mobile-menu{display:block;font-size:11px}.wordmark{justify-self:center}.account-link{display:none}.header-actions{gap:8px}.header-actions>button:first-child{display:none}.hero{min-height:auto}.hero h1{font-size:61px}.hero-object{min-height:520px}.intro-strip{grid-template-columns:1fr}.section{padding:70px 18px}.section-head{align-items:start}.section-head h2{font-size:55px}.product-grid,.shop-grid,.related-grid{grid-template-columns:1fr}.shop-grid{margin:0 18px 70px}.card-visual{height:480px}.process-art{min-height:520px}.process-copy{padding:70px 25px}.campaign>div:first-child{padding:70px 20px}.quote{padding:90px 25px}.journal-grid{grid-template-columns:1fr}.footer-top{grid-template-columns:1fr}.footer-top form{margin-top:50px}.footer-links{grid-template-columns:1fr 1fr}.footer-word{font-size:20vw}.shop-hero{padding:65px 18px}.shop-hero h1{font-size:65px}.shop-tools{grid-template-columns:1fr;padding:20px 18px}.product-gallery{height:520px}.product-buy{padding:45px 20px}.product-story{grid-template-columns:1fr}.story-art{height:520px}.maker-strip{display:grid;gap:10px}.cart-page{padding:50px 18px}.cart-page h1{font-size:50px}.cart-lines article{grid-template-columns:110px 1fr}.cart-lines article>aside{grid-column:2;text-align:left}.cart-lines aside button{margin-top:15px}.account-page{grid-template-columns:1fr}.account-page>section{padding:80px 20px}.account-page aside{min-height:500px}.journal-list>a{grid-template-columns:1fr}.journal-number{display:none}.article-page{padding:50px 20px}.article-hero{height:450px}.article-page blockquote{margin:50px 0}.info-page>header{padding:70px 20px}.info-page>header h1{font-size:65px}.info-art{height:480px}.info-art>div{transform:scale(.65)}.info-page>section{padding:60px 20px}.info-page article{grid-template-columns:40px 1fr}.info-page article p{grid-column:2;margin-top:15px}.admin-page>section{padding:25px}.admin-stats,.admin-panels{grid-template-columns:1fr}.admin-row{grid-template-columns:1fr 1fr;gap:8px}.admin-row button{display:none}.cart-empty{padding:80px 10px}}
+
+/* Shop cards keep a fluid, square media frame so the grid scales like a product catalogue. */
+.shop-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shop-grid .card-visual{height:auto;min-height:0;aspect-ratio:1 / 1}
+@media(max-width:1050px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:701px) and (max-width:1200px){.shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-left:12px;margin-right:12px}.shop-grid .card-visual{height:auto}.shop-grid .card-info{padding:12px}.shop-grid .card-info h3,.shop-grid .card-info p{font-size:12px}.shop-grid .card-info small{font-size:9px}.shop-grid .quick-add{font-size:9px}}
+
+/* Keep ultrawide layouts intentionally framed, like a modern product catalogue. */
+@media(min-width:1921px){body{max-width:1920px;margin-inline:auto}}
+
+/* Catalogue card alignment: choices up top, price and action anchored at the bottom. */
+.shop-grid{gap:18px;background:transparent;border:0}
+.shop-grid .card-info{display:flex;flex-direction:column;height:174px;min-height:174px;overflow:visible}
+.shop-grid .card-options,.shop-grid .card-options-spacer{display:block;height:30px;min-height:30px;margin:7px 0 20px;overflow:hidden}
+.shop-grid .card-info>small:not(.card-options){margin:0 0 4px}
+.shop-grid .card-info>.card-bottom{margin-top:8px}
+.shop-grid .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:22px}
+.shop-grid .card-top h3{margin:0}
+.shop-grid .card-top h3{font-size:17px}
+.shop-grid .card-top .swatches{flex-shrink:0;justify-content:flex-end}
+.shop-grid .card-info .card-bottom{align-items:center;margin-top:4px}
+.shop-grid{margin-bottom:180px}
+.shop-grid .card-price{margin:0;font-size:16px;font-weight:700}
+.shop-grid .quick-add{border:1px solid var(--ink);border-radius:999px;padding:10px 16px;color:var(--ink);text-decoration:none;background:transparent;line-height:1;font-size:11px}
+.shop-grid .quick-add:hover{background:var(--ink);color:var(--paper)}
+@media(max-width:700px){.shop-grid .card-top{gap:6px}.shop-grid .card-top .swatches{gap:5px}.shop-grid .card-top h3{font-size:14px}.shop-grid .card-price{font-size:14px}.shop-grid .quick-add{padding:9px 12px;font-size:9px}}
+
+/* Reuse the same responsive catalogue treatment for the featured products on Home. */
+.products-section .product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;background:transparent;border:0;margin-bottom:180px}
+.products-section .product-grid .card-visual{height:auto;min-height:0;aspect-ratio:1 / 1}
+.products-section .product-grid .card-info{display:flex;flex-direction:column;height:174px;min-height:174px;overflow:visible}
+.products-section .product-grid .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:22px}
+.products-section .product-grid .card-top h3{margin:0;font-size:17px}
+.products-section .product-grid .card-top .swatches{flex-shrink:0;justify-content:flex-end}
+.products-section .product-grid .card-options,.products-section .product-grid .card-options-spacer{display:block;height:30px;min-height:30px;margin:7px 0 20px;overflow:hidden}
+.products-section .product-grid .card-info>small:not(.card-options){margin:0 0 4px}
+.products-section .product-grid .card-bottom{align-items:center;margin-top:4px}
+.products-section .product-grid .card-price{margin:0;font-size:16px;font-weight:700}
+.products-section .product-grid .quick-add{border:1px solid var(--ink);border-radius:999px;padding:10px 16px;color:var(--ink);text-decoration:none;background:transparent;line-height:1;font-size:11px}
+@media(min-width:701px) and (max-width:1200px){.products-section .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.products-section .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 100px}.products-section .product-grid .card-info{padding:12px}.products-section .product-grid .card-top{gap:6px}.products-section .product-grid .card-top .swatches{gap:5px}.products-section .product-grid .card-top h3{font-size:14px}.products-section .product-grid .card-price{font-size:14px}.products-section .product-grid .quick-add{padding:9px 12px;font-size:9px}}
+
+/* Home actions use the same complete pill outline as Quick add. */
+.hero .primary-cta,.process-copy .primary-cta,.bangkok-feature .primary-cta{border:1px solid currentColor;border-radius:999px;padding:12px 16px;width:230px;box-sizing:border-box}
+
+@media(max-width:700px){
+  .shop-grid .card-top h3,.products-section .product-grid .card-top h3{font-size:15px;line-height:1.15}
+  .shop-grid .card-price,.products-section .product-grid .card-price{font-size:15px;line-height:1.15}
+  .shop-grid .card-info>small:not(.card-options),.products-section .product-grid .card-info>small:not(.card-options){font-size:10px;line-height:1.2}
+  .shop-grid .quick-add,.products-section .product-grid .quick-add{font-size:9px;white-space:nowrap;padding:9px 10px}
+}
+@media(min-width:701px) and (max-width:1200px){
+  .shop-grid .card-top h3,.products-section .product-grid .card-top h3{font-size:14px;line-height:1.15}
+  .shop-grid .card-price,.products-section .product-grid .card-price{font-size:14px}
+  .shop-grid .quick-add,.products-section .product-grid .quick-add{font-size:9px;white-space:nowrap;padding:9px 10px}
+}

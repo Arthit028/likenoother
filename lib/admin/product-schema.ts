@@ -30,7 +30,7 @@ export const productMediaSchema = z.object({
   storagePath: z.string().trim().min(3).max(500),
   altText: z.string().trim().min(3).max(240),
   position: z.number().int().min(0).max(100),
-  role: z.enum(['hero', 'front', 'side', 'detail', 'lifestyle', 'packaging']),
+  role: z.enum(['hero', 'front', 'side', 'detail', 'lifestyle', 'packaging', 'idea']),
 });
 
 export const productConfigLayerSchema = z.object({

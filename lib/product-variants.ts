@@ -16,7 +16,7 @@ export function selectionAvailable(product: Product, selection: VariantSelection
 }
 
 export function variantGallery(media: ProductMedia[] = [], variantId?: string) {
-  const ordered = [...media].sort((a, b) => a.position - b.position);
+  const ordered = [...media].filter(item=>item.role!=='idea').sort((a, b) => a.position - b.position);
   const selected = variantId ? ordered.filter(item => item.variantId === variantId) : [];
   const shared = ordered.filter(item => !item.variantId);
   // Colour photos come first; shared dimensions/packaging follow. No other colour leaks in.

@@ -9,7 +9,7 @@ export type ProductExperience = {
   process: string[];
   technical: string[];
 };
-export type ProductMedia = { id:string; role:'hero'|'front'|'side'|'detail'|'lifestyle'|'packaging'; url:string; alt:string; position:number; variantId?:string };
+export type ProductMedia = { id:string; role:'hero'|'front'|'side'|'detail'|'lifestyle'|'packaging'|'idea'; url:string; alt:string; position:number; variantId?:string };
 export type ProductVariant = { id?:string; sku:string; colorName:string; colorValue:string; size?:string; price:number; enabled:boolean };
 export type Product = {
   id: string; slug: string; name: string; category: 'Lighting' | 'Objects';
@@ -34,7 +34,9 @@ export const products: Product[] = [
   { id:'wave',slug:'wave-bookend',name:'Wave Bookend',category:'Objects',price:1450,shape:'wave',leadTime:'Ships in 5–7 days',short:'A weighty wave that keeps a shelf in motion.',description:'Wave turns the structural strength of a repeated curve into a useful object. Use it alone as a small sculpture or as a pair around favourite books.',colors:[{name:'Butter',value:'#f2b521'},{name:'Deep Blue',value:'#07566d'},{name:'Signal Red',value:'#b72b35'}],dimensions:'W 13 × D 10 × H 19 cm',material:'Mineral-filled PLA',specifications:['Weighted core','Sold individually','Felt base'] },
 ];
 
-export const journal = [
+export type JournalEntry = { id?:string; slug:string; tag:string; title:string; excerpt:string; body?:string; color:string; coverUrl?:string; published?:boolean; publishedAt?:string|null };
+
+export const journal: JournalEntry[] = [
   {slug:'why-we-print-to-order',tag:'Process',title:'Why we print only what is wanted',excerpt:'A slower production model can make room for more ambitious objects and much less waste.',color:'#07566d'},
   {slug:'inside-the-layer',tag:'Materials',title:'Inside the layer',excerpt:'The texture of a printed object is not a flaw to disguise. It is a record of how the object came to be.',color:'#b72b35'},
   {slug:'lighting-the-quiet-corner',tag:'Living',title:'Lighting the quiet corner',excerpt:'A practical guide to pools of light, softer rooms, and choosing the right glow.',color:'#f2b521'},

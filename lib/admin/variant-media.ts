@@ -16,6 +16,7 @@ export function copyVariantMedia(product: ProductInput) {
 export function orderVariantMedia<T extends ProductMediaInput>(media:T[]):T[] {
   const seen = new Set<string>();
   return media.map((item,position)=>{
+    if(item.role==='idea')return {...item,position,role:'idea'};
     const group=item.variantId||'shared',first=!seen.has(group);seen.add(group);
     return {...item,position,role:first?'hero':item.role==='hero'?'detail':item.role};
   });

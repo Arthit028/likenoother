@@ -1,0 +1,1 @@
+import { AdminSetup } from '@/components/admin/admin-setup';import { JournalEditor } from '@/components/admin/journal-editor';import { getAdminSession } from '@/lib/admin/auth';export default async function NewJournal(){const session=await getAdminSession();if(!session.configured)return <AdminSetup/>;return <JournalEditor/>}

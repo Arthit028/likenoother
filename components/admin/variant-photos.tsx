@@ -15,7 +15,7 @@ type Props = {
 export function VariantPhotos({variantId,media,variants,setMedia,upload,remove,disabled}:Props){
   const [dragged,setDragged]=useState<number|null>(null);
   const [dropActive,setDropActive]=useState(false);
-  const group=media.map((item,index)=>({item,index})).filter(({item})=>item.variantId===variantId);
+  const group=media.map((item,index)=>({item,index})).filter(({item})=>item.variantId===variantId&&item.role!=='idea');
   const name=variants.find(v=>v.id===variantId)?.colorName||'Shared';
   function move(from:number,to:number){
     setMedia(current=>{
