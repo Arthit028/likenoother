@@ -14,7 +14,6 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
   const [variantId, setVariantId] = useState(product.variants?.find(variant=>variant.enabled)?.id);
   const [qty, setQty] = useState(1);
   const [view, setView] = useState(0);
-  const [lightOn, setLightOn] = useState(true);
   const [selections, setSelections] = useState<Record<string, string>>(() => optionsForColor(product, product.colors[0].name));
   const { add } = useStore();
   const selectedVariant = resolveVariant(product, {variantId, color:color.name});
@@ -34,14 +33,13 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
   return <main className="product-page">
     <div className="breadcrumbs"><Link href="/shop">Shop</Link><span>/</span><Link href={categoryHref}>{product.category}</Link><span>/</span><b>{product.name}</b></div>
     <section className="product-main">
-      <div className={`desktop-gallery ${lightOn ? 'light-on' : 'light-off'}`} aria-label={`${product.name} product photography`}>
-        <div className="gallery-stack-toolbar"><span>01 / {String(gallery.length).padStart(2,'0')} · {lightOn ? 'Light on' : 'Light off'}</span><div className="gallery-controls"><button className={lightOn ? 'active' : ''} onClick={() => setLightOn(true)}>Light on</button><button className={!lightOn ? 'active' : ''} onClick={() => setLightOn(false)}>Light off</button></div></div>
-        {gallery.map((item,index)=><div className={`stack-frame stack-frame-${index===0?'hero':index===1?'space':'detail'}`} key={item?.id||index}><GalleryVisual preview={preview} item={item} product={product} color={activeColor.value} layers={index===0?configuredLayers:null}/><span>OBJECT / {item?.role||(['front','in space','material detail'][index]||'detail')}</span></div>)}
+      <div className="desktop-gallery light-on" aria-label={`${product.name} product photography`}>
+        <div className="gallery-stack-toolbar"><span>01 / {String(gallery.length).padStart(2,'0')}</span></div>
+        {gallery.map((item,index)=><div className={`stack-frame stack-frame-${index===0?'hero':index===1?'space':'detail'}`} key={item?.id||index}><GalleryVisual preview={preview} item={item} product={product} color={activeColor.value} layers={index===0?configuredLayers:null} priority={index===0}/><span>OBJECT / {item?.role||(['front','in space','material detail'][index]||'detail')}</span></div>)}
       </div>
-      <div className={`product-gallery gallery-${view} ${lightOn ? 'light-on' : 'light-off'}`}>
-        <GalleryVisual preview={preview} item={gallery[view]||gallery[0]} product={product} color={activeColor.value} layers={view===0?configuredLayers:null}/>
-        <span className="gallery-note">View {view + 1} / {gallery.length} · {lightOn ? 'Light on' : 'Light off'}</span>
-        <div className="gallery-controls"><button className={lightOn ? 'active' : ''} onClick={() => setLightOn(true)}>Light on</button><button className={!lightOn ? 'active' : ''} onClick={() => setLightOn(false)}>Light off</button></div>
+      <div className={`product-gallery gallery-${view} light-on`}>
+        <GalleryVisual preview={preview} item={gallery[view]||gallery[0]} product={product} color={activeColor.value} layers={view===0?configuredLayers:null} priority={view===0}/>
+        <span className="gallery-note">View {view + 1} / {gallery.length}</span>
         <div className="thumbnails">{gallery.map((item,n) => <button className={view === n ? 'active' : ''} onClick={() => setView(n)} key={item?.id||n} aria-label={`View ${n + 1}`}><GalleryVisual preview={preview} item={item} product={product} color={n === 2 ? '#e9e5da' : activeColor.value} layers={n===0?configuredLayers:null} /></button>)}</div>
       </div>
       <div className="product-buy">
@@ -65,4 +63,4 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
 }
 
 function ConfigOptionControl({option,value,onChange}:{option:ConfigOption;value?:string;onChange:(value:string)=>void}){return <fieldset className="config-option"><legend>{option.label}</legend><div className={`config-choices${option.kind==='color'?' config-color-choices':''}`}>{option.choices.map(choice => <button type="button" key={choice.value} className={value === choice.value ? 'active' : ''} onClick={() => onChange(choice.value)}>{option.kind==='color'&&<i style={{background:choice.colorValue||(/^(#[0-9a-f]{6})$/i.test(choice.value)?choice.value:'#c8c4bc')}}/>}{choice.name}{choice.surcharge ? ` +${formatTHB(choice.surcharge)}` : ''}</button>)}</div></fieldset>}
-function GalleryVisual({item,product,color,layers,preview=false}:{item:ProductMedia|null;product:Product;color:string;layers:ReturnType<typeof getConfiguredLayers>;preview?:boolean}){if(layers?.length)return <div className="configured-layer-stage" aria-label={`${product.name} in the selected configuration`}>{layers.map(layer=><Image key={layer.id} className="configured-layer" src={layer.url} alt={layer.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw"/>)}</div>;return item?<Image className="uploaded-product-photo" src={item.url} alt={item.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw"/>:<ProductVisual shape={product.shape} color={color} label={`${product.name} product view`}/>}
+function GalleryVisual({item,product,color,layers,preview=false,priority=false}:{item:ProductMedia|null;product:Product;color:string;layers:ReturnType<typeof getConfiguredLayers>;preview?:boolean;priority?:boolean}){if(layers?.length)return <div className="configured-layer-stage" aria-label={`${product.name} in the selected configuration`}>{layers.map((layer,index)=><Image key={layer.id} className="configured-layer" src={layer.url} alt={layer.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw" priority={priority&&index===0}/>)}</div>;return item?<Image className="uploaded-product-photo" src={item.url} alt={item.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw" priority={priority}/>:<ProductVisual shape={product.shape} color={color} label={`${product.name} product view`}/>}
