@@ -3125,6 +3125,13 @@ body:has(.landing-page) .mobile-menu i {
   min-width: 0;
   border: 1px solid #cbc6bb;
   background: #f7f4ed;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+.journal-photo-slot.is-dragging {
+  border-color: var(--blue);
+  background: #eaf1f2;
+  box-shadow: inset 0 0 0 2px var(--blue);
 }
 
 .journal-photo-preview {
@@ -3157,6 +3164,14 @@ body:has(.landing-page) .mobile-menu i {
   border: 0;
   padding: 14px 16px;
   text-align: left;
+}
+
+.journal-photo-actions .media-upload.compact small {
+  display: block;
+  margin-top: 4px;
+  color: #68645c;
+  font-size: 10px;
+  line-height: 1.25;
 }
 
 .journal-photo-actions .media-upload.is-disabled { opacity: .35; }
