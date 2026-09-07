@@ -3261,6 +3261,30 @@ body:has(.landing-page) .mobile-menu i {
   }
 }
 
+/* Mobile and small-browser cards use the product name and colour label only. */
+@media(max-width:1050px) {
+  /* Product cards are intentionally browse-only at compact widths. Keep these
+     controls out of every ProductCard context, including future placements. */
+  .product-card .quick-add,
+  .product-card .color-nav,
+  .shop-grid .quick-add,
+  .products-section .product-grid .quick-add,
+  .related-grid .quick-add {
+    display: none;
+  }
+
+  .products-section .product-grid,
+  .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shop-grid .color-nav,
+  .products-section .product-grid .color-nav,
+  .related-grid .color-nav {
+    display: none;
+  }
+}
+
 /* Product detail pages use a compact, image-first catalogue layout on phones and small desktops. */
 @media(max-width:1050px) {
   body:has(.product-page)>.announcement { display:none; }
