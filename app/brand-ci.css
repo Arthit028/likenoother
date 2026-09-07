@@ -3285,6 +3285,51 @@ body:has(.landing-page) .mobile-menu i {
   .article-related > header { align-items: flex-start; flex-direction: column; }
 }
 
+/* Photo-led journal surfaces: preserve the uploaded landscape frame. */
+.journal-card-visual,
+.journal-art {
+  aspect-ratio: 16 / 10;
+  height: auto !important;
+  min-height: 0;
+}
+
+.journal-card-visual img,
+.journal-art img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.journal-card-visual > span { z-index: 1; }
+.journal-card-visual > i,
+.journal-card-visual > b,
+.journal-art > i,
+.journal-art > b { display: none; }
+
+.journal-story-photo > div {
+  aspect-ratio: 16 / 10;
+  min-height: 0 !important;
+  height: auto;
+}
+
+.article-heading h1 {
+  max-width: 16ch;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  line-height: .92;
+  letter-spacing: -.055em;
+}
+
+.article-heading > p:last-child {
+  line-height: 1.4;
+}
+
+@media(max-width:640px){
+  .journal-story-photo > div,
+  .layout-editorial-flow .photo-4 > div,
+  .layout-editorial-flow .photo-5 > div { min-height: 0 !important; aspect-ratio: 4 / 3; }
+  .article-heading h1 { max-width: 14ch; line-height: .94; }
+}
+
 /* Keep card metadata below multi-line product names on narrow grids. */
 .shop-grid .card-top,
 .products-section .product-grid .card-top {
