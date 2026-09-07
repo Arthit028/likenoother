@@ -8,7 +8,8 @@ import { getCatalogProducts } from '@/lib/catalog-server';
 export const revalidate=300;
 export default async function Home() {
   const products=await getCatalogProducts();
-  const journal=(await getJournalEntries()).filter(j=>j.featured).slice(0,3);
+  const journalEntries=await getJournalEntries();
+  const journal=[...journalEntries].sort((a,b)=>Number(Boolean(b.featured))-Number(Boolean(a.featured))).slice(0,3);
   const featured = products.filter(p => p.featured).slice(0, 4);
   return <main>
     <section className="hero"><div className="hero-copy"><p className="eyebrow">01 / A design studio in Bangkok</p><h1>Printed slowly.<br /><em>Made to glow.</em></h1><p className="hero-intro">Sculptural lighting and objects, made layer by layer for spaces that refuse to feel ordinary.</p><Link className="primary-cta" href="/shop">Explore the collection</Link><small className="hero-coordinates">13°45′N / 100°30′E</small></div><div className="hero-object"><Image src="/products/pivot-hero.jpg" alt="Pivot floor lamp in a modern interior" fill priority sizes="(max-width: 800px) 100vw, 55vw" /><p className="hero-caption"><b>OBJECT 01 / PIVOT</b><br />The kinetic sculpture that happens to be a lamp.</p></div><div className="hero-index"><b>01</b><span /><small>{String(products.length).padStart(2,'0')}</small></div></section>
