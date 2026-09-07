@@ -3164,9 +3164,9 @@ body:has(.landing-page) .mobile-menu i {
 }
 
 .journal-preview {
-  /* A small handoff keeps the collection and notes distinct without
-     recreating the oversized gap this section previously had. */
-  padding-top: clamp(24px, 3vw, 36px);
+  /* Give the notes a clear handoff from the collection without returning to
+     the oversized blank area that was removed earlier. */
+  padding-top: clamp(56px, 6vw, 80px);
 }
 
 /* Related product cards stay compact and readable in a two-column mobile grid. */
