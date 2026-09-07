@@ -142,3 +142,6 @@ button { color:inherit; font:inherit; border-radius:999px; }
   .shop-grid .card-info .card-bottom,.products-section .product-grid .card-info .card-bottom{flex-direction:column;align-items:flex-start;margin-top:auto;gap:8px}
   .shop-grid .card-info .quick-add,.products-section .product-grid .card-info .quick-add{align-self:flex-start;width:max-content}
 }
+
+/* The scrim is a full-screen button; keep the global button pill shape off it. */
+.drawer-scrim { border-radius: 0; }

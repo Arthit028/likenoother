@@ -1,6 +1,74 @@
 'use client';
-import Image from 'next/image';import Link from '@/components/native-link';import { useState } from 'react';import { ProductVisual } from './product-visual';import { formatTHB,getConfiguredPrice,type Product } from '@/lib/catalog';import { useStore } from './store-provider';
-import { optionsForColor, primaryColorOption, resolveVariant, variantGallery, selectionAvailable } from '@/lib/product-variants';
-function sampledOptions(product:Product,color:string,index:number){const options=optionsForColor(product,color);let hash=0;for(const char of `${product.id}:${color}:${index}`)hash=(hash*31+char.charCodeAt(0))>>>0;for(const [optionIndex,option] of (product.options||[]).entries()){if(option===primaryColorOption(product)||option.choices.length<2)continue;const choice=option.choices[(hash+optionIndex*17)%option.choices.length];if(choice)options[option.key]=choice.value}return options}
-function optionSummary(product:Product,options:Record<string,string>){const primary=primaryColorOption(product)?.key;return (product.options||[]).filter(option=>option.key!==primary).map(option=>{const value=options[option.key];const choice=option.choices.find(item=>item.value===value);return choice?`${option.label}: ${choice.name}`:null}).filter(Boolean).join(' · ')}
-export function ProductCard({product,index=0}:{product:Product;index?:number}){const[color,setColor]=useState(product.colors[0]);const{add}=useStore();const variant=resolveVariant(product,{color:color.name});const hero=variantGallery(product.media,variant?.id)[0];const displayOptions=sampledOptions(product,color.name,index);const summary=optionSummary(product,displayOptions);return <article className="product-card"><Link href={`/products/${product.slug}`} className={`card-visual tone-${index%4}`}><span className="object-number">OBJECT {String(index+1).padStart(2,'0')}</span>{hero?<Image className="product-photo" src={hero.url} alt={hero.alt} fill sizes="(max-width: 700px) 100vw, (max-width: 1050px) 50vw, 25vw"/>:<ProductVisual shape={product.shape} color={color.value} label={`${product.name} in ${color.name}`}/>} {product.isNew&&<span className="new-badge">NEW</span>}</Link><div className="card-info"><div className="card-top"><Link href={`/products/${product.slug}`}><h3>{product.name}</h3></Link><div className="swatches" aria-label="Colors">{product.colors.map(c=><button type="button" key={c.name} className={c.name===color.name?'active':''} onClick={()=>setColor(c)} style={{background:c.value}} aria-label={c.name}/>)}</div></div>{summary?<small className="card-options">{summary}</small>:<span className="card-options-spacer" aria-hidden="true"/>}<small>{product.leadTime}</small><div className="card-bottom"><p className="card-price">{formatTHB(getConfiguredPrice(product,displayOptions,color.name,variant?.id))}</p><button className="quick-add" disabled={!selectionAvailable(product,{color:color.name})} onClick={()=>add(product,color.name,1,displayOptions,variant?.id)}>Quick add +</button></div></div></article>}
+
+import Image from 'next/image';
+import Link from '@/components/native-link';
+import { useState } from 'react';
+import { ProductVisual } from './product-visual';
+import { formatTHB, getConfiguredPrice, type Product } from '@/lib/catalog';
+import { useStore } from './store-provider';
+import { optionsForColor, primaryColorOption, resolveVariant, selectionAvailable, variantGallery } from '@/lib/product-variants';
+
+function sampledOptions(product: Product, color: string, index: number) {
+  const options = optionsForColor(product, color);
+  let hash = 0;
+  for (const c of `${product.id}:${color}:${index}`) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  for (const [optionIndex, option] of (product.options || []).entries()) {
+    if (option === primaryColorOption(product) || option.choices.length < 2) continue;
+    const choice = option.choices[(hash + optionIndex * 17) % option.choices.length];
+    if (choice) options[option.key] = choice.value;
+  }
+  return options;
+}
+
+function optionSummary(product: Product, options: Record<string, string>) {
+  const primary = primaryColorOption(product)?.key;
+  return (product.options || [])
+    .filter(option => option.key !== primary)
+    .map(option => {
+      const choice = option.choices.find(candidate => candidate.value === options[option.key]);
+      return choice ? `${option.label}: ${choice.name}` : null;
+    })
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
+  const [color, setColor] = useState(product.colors[0]);
+  const { add } = useStore();
+  const variant = resolveVariant(product, { color: color.name });
+  const hero = variantGallery(product.media, variant?.id)[0];
+  const options = sampledOptions(product, color.name, index);
+  const summary = optionSummary(product, options);
+  const alt = `${product.name} product photo in ${color.name}`;
+  const hasColorOptions = product.colors.length > 1;
+  const colorIndex = product.colors.findIndex(candidate => candidate.name === color.name);
+  const changeColor = (direction: number) => {
+    if (!hasColorOptions) return;
+    const nextIndex = (colorIndex + direction + product.colors.length) % product.colors.length;
+    setColor(product.colors[nextIndex]);
+  };
+
+  return <article className="product-card">
+    <Link href={`/products/${product.slug}`} className={`card-visual tone-${index % 4}`}>
+      <span className="object-number">OBJECT {String(index + 1).padStart(2, '0')}</span>
+      {hero ? <Image className="product-photo" src={hero.url} alt={alt} fill sizes="(max-width: 700px) 100vw, (max-width: 1050px) 50vw, 25vw" /> : <ProductVisual shape={product.shape} color={color.value} label={alt} />}
+      {product.isNew && <span className="new-badge">NEW</span>}
+    </Link>
+    <div className="card-info">
+      <div className="card-top">
+        <Link href={`/products/${product.slug}`}><h3>{product.name}</h3></Link>
+        {hasColorOptions && <div className="color-nav" aria-label={`Change colour for ${product.name}`}>
+          <button type="button" onClick={() => changeColor(-1)} aria-label={`Previous colour: ${product.colors[(colorIndex - 1 + product.colors.length) % product.colors.length].name}`}>‹</button>
+          <button type="button" onClick={() => changeColor(1)} aria-label={`Next colour: ${product.colors[(colorIndex + 1) % product.colors.length].name}`}>›</button>
+        </div>}
+      </div>
+      <small className="card-color" aria-live="polite">{color.name}</small>
+      {summary ? <small className="card-options">{summary}</small> : <span className="card-options-spacer" aria-hidden="true" />}
+      <small>{product.leadTime}</small>
+      <div className="card-bottom">
+        <p className="card-price">{formatTHB(getConfiguredPrice(product, options, color.name, variant?.id))}</p>
+        <button className="quick-add" disabled={!selectionAvailable(product, { color: color.name })} onClick={() => add(product, color.name, 1, options, variant?.id)} aria-label={`Quick add ${product.name} in ${color.name}`}>Quick add +</button>
+      </div>
+    </div>
+  </article>;
+}

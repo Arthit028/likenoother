@@ -33,7 +33,7 @@ export function PhotoCarousel() {
   const move = (direction: number) => setIndex(current => (current + direction + photos.length) % photos.length);
 
   return <div className="photo-carousel">
-    {photos.map((src, photoIndex) => <Image key={src} src={src} alt="Pivot modular lamp components" fill sizes="(max-width: 1050px) 100vw, 60vw" className={photoIndex === index ? 'is-active' : ''} priority={photoIndex === 0} />)}
+    {photos.map((src, photoIndex) => photoIndex === index && <Image key={src} src={src} alt="Pivot modular lamp components" fill sizes="(max-width: 1050px) 100vw, 60vw" className="is-active" priority={photoIndex === 0} />)}
     <div className="photo-carousel-controls" aria-label="Change product photos">
       <button type="button" onClick={() => move(-1)} aria-label="Previous photo">‹</button>
       <button type="button" onClick={() => move(1)} aria-label="Next photo">›</button>

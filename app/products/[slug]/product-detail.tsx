@@ -35,30 +35,44 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
     <section className="product-main">
       <div className="desktop-gallery light-on" aria-label={`${product.name} product photography`}>
         <div className="gallery-stack-toolbar"><span>01 / {String(gallery.length).padStart(2,'0')}</span></div>
-        {gallery.map((item,index)=><div className={`stack-frame stack-frame-${index===0?'hero':index===1?'space':'detail'}`} key={item?.id||index}><GalleryVisual preview={preview} item={item} product={product} color={activeColor.value} layers={index===0?configuredLayers:null} priority={index===0}/><span>OBJECT / {item?.role||(['front','in space','material detail'][index]||'detail')}</span></div>)}
+        <div className="desktop-gallery-layout">
+          <nav className="desktop-thumbnails" aria-label="Product image views">
+            {gallery.map((item,n) => <button type="button" className={view === n ? 'active' : ''} onClick={() => { setView(n); document.getElementById(`gallery-frame-${product.id}-${n}`)?.scrollIntoView({behavior:'smooth', block:'nearest'}); }} key={item?.id||n} aria-label={`View ${n + 1}`} aria-current={view === n ? 'true' : undefined}>
+              <GalleryVisual preview={preview} item={item} product={product} color={n === 2 ? '#e9e5da' : activeColor.value} layers={n===0?configuredLayers:null} />
+            </button>)}
+          </nav>
+          <div className="gallery-stack">
+            {gallery.map((item,index)=><div id={`gallery-frame-${product.id}-${index}`} className={`stack-frame stack-frame-${index===0?'hero':index===1?'space':'detail'}`} key={item?.id||index}><GalleryVisual preview={preview} item={item} product={product} color={activeColor.value} layers={index===0?configuredLayers:null} priority={index===0}/><span>OBJECT / {item?.role||(['front','in space','material detail'][index]||'detail')}</span></div>)}
+          </div>
+        </div>
       </div>
       <div className={`product-gallery gallery-${view} light-on`}>
-        <GalleryVisual preview={preview} item={gallery[view]||gallery[0]} product={product} color={activeColor.value} layers={view===0?configuredLayers:null} priority={view===0}/>
-        <span className="gallery-note">View {view + 1} / {gallery.length}</span>
+        <div className="gallery-stage">
+          <GalleryVisual preview={preview} item={gallery[view]||gallery[0]} product={product} color={activeColor.value} layers={view===0?configuredLayers:null} priority={view===0}/>
+          <span className="gallery-note">View {view + 1} / {gallery.length}</span>
+        </div>
         <div className="thumbnails">{gallery.map((item,n) => <button className={view === n ? 'active' : ''} onClick={() => setView(n)} key={item?.id||n} aria-label={`View ${n + 1}`}><GalleryVisual preview={preview} item={item} product={product} color={n === 2 ? '#e9e5da' : activeColor.value} layers={n===0?configuredLayers:null} /></button>)}</div>
       </div>
       <div className="product-buy">
         <p className="eyebrow">{product.category} / Made to order</p>
         <h1>{product.name}</h1>
+        <p className="product-byline">by {experience?.designer || 'Likenoother Studio'}</p>
         <p className="product-price">{formatTHB(price)}</p>
         <p className="product-short">{product.short}</p>
         <div className="option-head"><b>Colour</b><span>{activeColor.name}{selectedVariant?.size && selectedVariant.size!=='Standard' ? ' · '+selectedVariant.size : ''}</span></div>
         <div className="large-swatches">{product.variants ? product.variants.filter(v=>v.enabled).map(v=><button key={v.id||v.sku} type="button" onClick={()=>chooseColor({name:v.colorName,value:v.colorValue},v.id)} className={v===selectedVariant?'active':''} style={{background:v.colorValue}} aria-label={v.colorName+(v.size&&v.size!=='Standard'?' · '+v.size:'')} aria-pressed={v===selectedVariant}/>) : product.colors.map(c=><button key={c.name} type="button" onClick={()=>chooseColor(c)} className={c.name===color.name?'active':''} style={{background:c.value}} aria-label={c.name} aria-pressed={c.name===color.name}/>)}</div>
         {(product.options || []).filter(option=>option!==primaryColorOption(product)).map(option => <ConfigOptionControl key={option.key} option={option} value={selections[option.key]} onChange={value => {setView(0);setSelections(current => ({ ...current, [option.key]: value }));}} />)}
-        <div className="buy-row"><div className="quantity"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(Math.min(10, qty + 1))} aria-label="Increase quantity">+</button></div><button className="add-button" disabled={preview||!available} onClick={() => {if(!preview)add(product, activeColor.name, qty, selections, selectedVariant?.id)}}>{preview?'Preview only':!available?'Unavailable':'Add to bag'} <span>↗</span></button></div>
+        <div className="buy-row"><div className="quantity"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(Math.min(10, qty + 1))} aria-label="Increase quantity">+</button></div><button className="add-button" disabled={preview||!available} onClick={() => {if(!preview)add(product, activeColor.name, qty, selections, selectedVariant?.id)}}>{preview?'Preview only':!available?'Unavailable':'Add to bag'}</button></div>
         <p className="delivery-dot">● {product.leadTime} · Free shipping across Thailand</p>
         <p className="product-sku">SKU {selectedVariant?.sku || product.sku || `LNO-${product.id.toUpperCase()}`}</p>
-        {detailSections.map((section,index)=><details key={section.title} open={index===0}><summary>{section.title}<span>+</span></summary><div>{section.content}</div></details>)}
       </div>
     </section>
     <section className="product-story"><div><p className="eyebrow">The idea</p><h2>{experience?.concept || 'Designed around'}</h2><p>{product.description}</p><p className="designer-credit">Designed by {experience?.designer || 'Likenoother Studio'} · Made in Bangkok</p></div><div className="story-art">{product.media?.find(item=>item.role==='idea')?<Image className="idea-image" src={product.media.find(item=>item.role==='idea')!.url} alt={product.media.find(item=>item.role==='idea')!.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 50vw"/>:<ProductVisual shape={product.shape} color={activeColor.value} />}</div></section>
+    <section className="product-details-section" aria-label="Product details">
+      <div className="product-details-list">{detailSections.map((section,index)=><details key={`below-${section.title}`} open={index===0}><summary>{section.title}<span>+</span></summary><div>{section.content}</div></details>)}</div>
+    </section>
     <section className="maker-strip"><span>01 / DIGITAL FORM</span><span>02 / PRINTED TO ORDER</span><span>03 / FINISHED BY HAND</span><b>13°45′N / 100°30′E</b></section>
-    <section className="section"><div className="section-head"><h2>You may also<br /><em>live with.</em></h2><Link href="/shop">View all ↗</Link></div><div className="product-grid related-grid">{related.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}</div></section>
+    <section className="section"><div className="section-head"><h2>You may also<br /><em>live with.</em></h2><Link href="/shop">View all</Link></div><div className="product-grid related-grid">{related.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}</div></section>
   </main>;
 }
 

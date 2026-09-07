@@ -9,6 +9,7 @@ export const journalInputSchema=z.object({
   tag:z.string().trim().min(2,'Add a tag.').max(60),
   color:z.string().regex(/^#[0-9a-fA-F]{6}$/,'Choose a valid accent colour.'),
   published:z.boolean().default(false),
+  featured:z.boolean().default(false),
   coverStoragePath:z.string().max(500).optional(),
 });
 export type JournalInput=z.infer<typeof journalInputSchema>;
