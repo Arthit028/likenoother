@@ -34,7 +34,7 @@ export const products: Product[] = [
   { id:'wave',slug:'wave-bookend',name:'Wave Bookend',category:'Objects',price:1450,shape:'wave',leadTime:'Ships in 5–7 days',short:'A weighty wave that keeps a shelf in motion.',description:'Wave turns the structural strength of a repeated curve into a useful object. Use it alone as a small sculpture or as a pair around favourite books.',colors:[{name:'Butter',value:'#f2b521'},{name:'Deep Blue',value:'#07566d'},{name:'Signal Red',value:'#b72b35'}],dimensions:'W 13 × D 10 × H 19 cm',material:'Mineral-filled PLA',specifications:['Weighted core','Sold individually','Felt base'] },
 ];
 
-export type JournalEntry = { id?:string; slug:string; tag:string; title:string; excerpt:string; body?:string; color:string; coverUrl?:string; published?:boolean; featured?:boolean; publishedAt?:string|null };
+export type JournalEntry = { id?:string; slug:string; tag:string; title:string; excerpt:string; body?:string; body2?:string; body3?:string; color:string; coverUrl?:string; photos?:Array<{url:string;alt:string;caption?:string}>; layoutStyle?:import('@/lib/journal-layout').JournalLayoutStyle; published?:boolean; featured?:boolean; publishedAt?:string|null };
 
 export const journal: JournalEntry[] = [
   {slug:'why-we-print-to-order',tag:'Process',title:'Why we print only what is wanted',excerpt:'A slower production model can make room for more ambitious objects and much less waste.',color:'#07566d'},

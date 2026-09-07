@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { journalInputSchema, type JournalInput } from './journal-schema';
+import type { JournalPhoto, JournalLayoutStyle } from '@/lib/journal-layout';
 
 type JournalRow = {
   id: string;
@@ -7,20 +8,33 @@ type JournalRow = {
   title: string;
   excerpt: string;
   body: string;
+  body_2?: string | null;
+  body_3?: string | null;
   tag: string | null;
   accent_color?: string | null;
   cover_storage_path?: string | null;
   published: boolean;
   featured?: boolean;
+  layout_style?: JournalLayoutStyle | null;
+  journal_media?: unknown;
   published_at: string | null;
   updated_at: string;
 };
 
 const baseSelect = 'id,slug,title,excerpt,body,tag,published,featured,published_at,updated_at';
-const select = `${baseSelect},accent_color,cover_storage_path`;
-const optionalColumns = ['featured', 'accent_color', 'cover_storage_path'] as const;
-const missingAdminColumns = (error: { code?: string; message?: string } | null) => Boolean(error && (/accent_color|cover_storage_path|featured/.test(error.message || '') && (error.code === '42703' || error.code === 'PGRST204' || /schema cache|column .* does not exist/i.test(error.message || ''))));
+const select = `${baseSelect},accent_color,cover_storage_path,layout_style,body_2,body_3,journal_media`;
+const optionalColumns = ['featured', 'accent_color', 'cover_storage_path', 'layout_style', 'body_2', 'body_3', 'journal_media'] as const;
+const missingAdminColumns = (error: { code?: string; message?: string } | null) => Boolean(error && (/accent_color|cover_storage_path|featured|layout_style|body_2|body_3|journal_media/.test(error.message || '') && (error.code === '42703' || error.code === 'PGRST204' || /schema cache|column .* does not exist/i.test(error.message || ''))));
 const journalSchemaMessage = 'Journal fields are not configured. Run the latest journal migrations in your Supabase project, then try again.';
+
+function parsePhotos(row:JournalRow):JournalPhoto[]{
+  if(Array.isArray(row.journal_media)) return row.journal_media.flatMap(value=>{
+    if(!value||typeof value!=='object')return [];
+    const item=value as Record<string,unknown>;
+    return typeof item.storagePath==='string'&&typeof item.alt==='string'?[{storagePath:item.storagePath,alt:item.alt,caption:typeof item.caption==='string'?item.caption:''}]:[];
+  }).slice(0,5);
+  return row.cover_storage_path?[{storagePath:row.cover_storage_path,alt:row.title,caption:''}]:[];
+}
 
 const map = (row: JournalRow): JournalInput => ({
   id: row.id,
@@ -28,10 +42,14 @@ const map = (row: JournalRow): JournalInput => ({
   title: row.title,
   excerpt: row.excerpt,
   body: row.body,
+  body2: row.body_2 || '',
+  body3: row.body_3 || '',
   tag: row.tag || 'Studio',
   color: row.accent_color || '#07566d',
   published: row.published,
   featured: row.featured || false,
+  layoutStyle: row.layout_style || 'editorial-flow',
+  photos: parsePhotos(row),
   coverStoragePath: row.cover_storage_path || undefined,
 });
 
@@ -49,6 +67,10 @@ function needsMissingColumn(input: JournalInput, error: { message?: string } | n
   if (message.includes('featured')) return Boolean(input.featured);
   if (message.includes('accent_color')) return input.color.toLowerCase() !== '#07566d';
   if (message.includes('cover_storage_path')) return Boolean(input.coverStoragePath);
+  if (message.includes('layout_style')) return input.layoutStyle !== 'editorial-flow';
+  if (message.includes('body_2')) return Boolean(input.body2);
+  if (message.includes('body_3')) return Boolean(input.body3);
+  if (message.includes('journal_media')) return Boolean(input.photos.length);
   return true;
 }
 
@@ -81,6 +103,8 @@ export async function saveAdminJournal(db: SupabaseClient, input: JournalInput) 
     title: input.title,
     excerpt: input.excerpt,
     body: input.body,
+    body_2: input.body2 || null,
+    body_3: input.body3 || null,
     tag: input.tag,
     published: input.published,
     published_at: input.published ? new Date().toISOString() : null,
@@ -90,7 +114,9 @@ export async function saveAdminJournal(db: SupabaseClient, input: JournalInput) 
     ...coreRow,
     featured: input.featured,
     accent_color: input.color,
-    cover_storage_path: input.coverStoragePath || null,
+    cover_storage_path: input.photos[0]?.storagePath || input.coverStoragePath || null,
+    layout_style: input.layoutStyle,
+    journal_media: input.photos,
   };
   let candidate = row;
 
@@ -119,6 +145,9 @@ export async function saveAdminJournal(db: SupabaseClient, input: JournalInput) 
 }
 
 export async function publishAdminJournal(db: SupabaseClient, id: string) {
+  const entry=await getAdminJournal(db,id);
+  if(!entry)throw new Error('Journal entry not found.');
+  if(!entry.photos.length&&!entry.coverStoragePath)throw new Error('Add at least one journal photo before publishing.');
   const { error } = await db.from('journal_entries').update({ published: true, published_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id);
   if (error) throw error;
 }
@@ -126,8 +155,9 @@ export async function publishAdminJournal(db: SupabaseClient, id: string) {
 export async function deleteAdminJournal(db: SupabaseClient, id: string) {
   const entry = await getAdminJournal(db, id);
   if (!entry) return null;
-  if (entry.coverStoragePath) {
-    const { error } = await db.storage.from('product-media').remove([entry.coverStoragePath]);
+  const paths=[...new Set([entry.coverStoragePath,...entry.photos.map(photo=>photo.storagePath)].filter((path):path is string=>Boolean(path)))];
+  if (paths.length) {
+    const { error } = await db.storage.from('product-media').remove(paths);
     if (error) throw error;
   }
   const { error } = await db.from('journal_entries').delete().eq('id', id);
