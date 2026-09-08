@@ -10,7 +10,7 @@ async function sendWelcomeEmail(email:string){
   if(!key)return;
   const from=process.env.NEWSLETTER_EMAIL_FROM||process.env.ORDER_EMAIL_FROM||'Likenoother <orders@likenoother.studio>';
   try{
-    const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify({from,to:[email],subject:'Welcome to Likenoother.',html:'<div style="font-family:Arial,sans-serif;line-height:1.6"><p>Thanks for joining the Likenoother studio notes.</p><p>We’ll send occasional updates about new objects, materials and the ideas behind them.</p><p>— Likenoother Studio</p></div>'})});
+    const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify({from,to:[email],subject:'Welcome to Likenoother.',html:'<div style="font-family:Arial,sans-serif;line-height:1.6"><p>Thanks for joining the Likenoother studio notes.</p><p>We’ll send occasional updates about new designs, materials and the ideas behind them.</p><p>— Likenoother Studio</p></div>'})});
     if(!response.ok)console.error('Newsletter welcome email failed',await response.text());
   }catch(error){console.error('Newsletter welcome email failed',error)}
 }
