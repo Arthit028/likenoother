@@ -23,7 +23,7 @@ export function SiteHeader({ products }: { products: Product[] }) {
     </header>
     <aside className={`mobile-panel ${menu ? 'show' : ''}`} role="dialog" aria-modal="true" aria-label="Site menu" aria-hidden={!menu}>
       <div className="menu-panel-head"><button className="menu-close" aria-label="Close menu" onClick={() => setMenu(false)}>×</button><Image src="/brand/likenoother-logo.png" alt="Likenoother" width={70} height={70} /></div>
-      <nav aria-label="Menu navigation">{['Shop', 'New', 'Journal', 'Studio'].map(x => <Link key={x} href={x === 'Shop' ? '/shop' : x === 'New' ? '/shop?sort=newest' : x === 'Journal' ? '/journal' : '/studio'} onClick={() => setMenu(false)}><span>{x}</span></Link>)}</nav>
+      <nav aria-label="Menu navigation">{['Shop', 'New', 'Studio'].map(x => <Link key={x} href={x === 'Shop' ? '/shop' : x === 'New' ? '/shop?sort=newest' : '/studio'} onClick={() => setMenu(false)}><span>{x}</span></Link>)}</nav>
       <div className="menu-panel-utils"><button onClick={() => { setMenu(false); setSearch(true); }}><span>Search</span><b className="icon-search" aria-hidden="true" /></button><Link href="/process" onClick={() => setMenu(false)}><span>Process & materials</span></Link><Link href="/trade" onClick={() => setMenu(false)}><span>Trade</span></Link><Link href="/contact" onClick={() => setMenu(false)}><span>Contact</span></Link></div>
       <p>DESIGNED AND MADE IN BANGKOK<br />13°45′N / 100°30′E</p>
     </aside>
