@@ -9,6 +9,7 @@ test('journal validation supports three layouts and no more than eight photos',(
   const base={slug:'test-story',title:'Test story',excerpt:'A useful journal introduction.',body:'A complete first body with enough detail.',tag:'Studio',color:'#07566d',published:false,featured:false,photos};
   for(const layoutStyle of ['editorial-flow','split-story','gallery-led'] as const)assert.equal(journalInputSchema.parse({...base,layoutStyle}).layoutStyle,layoutStyle);
   assert.equal(journalInputSchema.safeParse({...base,photos:[...photos,{storagePath:'story/journal/9.jpg',alt:'Photo 9',caption:''}]}).success,false);
+  assert.equal(journalInputSchema.safeParse({...base,body:''}).success,true);
 });
 
 test('missing optional bodies collapse without leaving gaps between photos',()=>{

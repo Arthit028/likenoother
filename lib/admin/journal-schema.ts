@@ -12,7 +12,7 @@ export const journalInputSchema=z.object({
   slug:z.string().trim().min(2,'Add a slug.').max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/,'Use lowercase letters, numbers, and hyphens.'),
   title:z.string().trim().min(3,'Add a title.').max(180),
   excerpt:z.string().trim().min(10,'Add a short excerpt.').max(360),
-  body:z.string().trim().min(20,'Add body 1.'),
+  body:z.string().trim().min(0),
   body2:z.string().trim().max(30000).optional().default(''),
   body3:z.string().trim().max(30000).optional().default(''),
   tag:z.string().trim().min(2,'Add a tag.').max(60),
