@@ -3,7 +3,7 @@ import { getServiceSupabase } from '@/lib/supabase/service';
 export async function GET(request:Request,{params}:{params:Promise<{slug:string}>}){
   const{slug}=await params;
   const indexValue=Number(new URL(request.url).searchParams.get('index')||0);
-  if(!Number.isInteger(indexValue)||indexValue<0||indexValue>4)return new Response('Invalid photo index.',{status:400});
+  if(!Number.isInteger(indexValue)||indexValue<0||indexValue>7)return new Response('Invalid photo index.',{status:400});
   const db=getServiceSupabase();
   if(!db)return new Response('Media unavailable.',{status:503});
   let result=await db.from('journal_entries').select('journal_media,cover_storage_path,published').eq('slug',slug).eq('published',true).maybeSingle();

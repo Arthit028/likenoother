@@ -21,7 +21,7 @@ export type JournalContentBlock =
 
 export function buildJournalContentBlocks(source: JournalContentSource): JournalContentBlock[] {
   const bodies = [source.body, source.body2, source.body3];
-  const photos = (source.photos || []).slice(0, 5);
+  const photos = (source.photos || []).slice(0, 8);
   const sequence: Array<JournalContentBlock | null> = [
     photos[0] ? { type: 'photo', value: photos[0], index: 0 } : null,
     bodies[0]?.trim() ? { type: 'body', value: bodies[0].trim(), index: 0 } : null,
@@ -31,6 +31,9 @@ export function buildJournalContentBlocks(source: JournalContentSource): Journal
     bodies[2]?.trim() ? { type: 'body', value: bodies[2].trim(), index: 2 } : null,
     photos[3] ? { type: 'photo', value: photos[3], index: 3 } : null,
     photos[4] ? { type: 'photo', value: photos[4], index: 4 } : null,
+    photos[5] ? { type: 'photo', value: photos[5], index: 5 } : null,
+    photos[6] ? { type: 'photo', value: photos[6], index: 6 } : null,
+    photos[7] ? { type: 'photo', value: photos[7], index: 7 } : null,
   ];
   return sequence.filter((block): block is JournalContentBlock => Boolean(block));
 }

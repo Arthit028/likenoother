@@ -20,7 +20,7 @@ export const journalInputSchema=z.object({
   published:z.boolean().default(false),
   featured:z.boolean().default(false),
   layoutStyle:z.enum(journalLayoutStyles).default('editorial-flow'),
-  photos:z.array(journalPhotoSchema).max(5,'A journal can have up to five photos.').default([]),
+  photos:z.array(journalPhotoSchema).max(8,'A journal can have up to eight photos.').default([]),
   coverStoragePath:z.string().max(500).optional(),
 });
 export type JournalInput=z.infer<typeof journalInputSchema>;

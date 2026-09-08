@@ -32,7 +32,7 @@ function parsePhotos(row:JournalRow):JournalPhoto[]{
     if(!value||typeof value!=='object')return [];
     const item=value as Record<string,unknown>;
     return typeof item.storagePath==='string'&&typeof item.alt==='string'?[{storagePath:item.storagePath,alt:item.alt,caption:typeof item.caption==='string'?item.caption:''}]:[];
-  }).slice(0,5);
+  }).slice(0,8);
   return row.cover_storage_path?[{storagePath:row.cover_storage_path,alt:row.title,caption:''}]:[];
 }
 
