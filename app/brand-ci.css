@@ -1274,6 +1274,7 @@ body:has(.landing-page) .mobile-menu i {
 .swatches button { width:24px; height:24px; padding:4px; background-clip:content-box; }
 .large-swatches button { width:38px; height:38px; }
 .qty button,.quantity button { width:44px; min-height:44px; }
+.qty span,.quantity span { display:grid; place-items:center; min-height:44px; padding:0; }
 .quick-add { min-height:44px; padding:10px 16px; }
 .card-info small { color:#57544e; }
 .process-copy>p:not(.eyebrow) { color:#fff; }
