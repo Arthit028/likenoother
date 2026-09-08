@@ -50,7 +50,7 @@ export default function CartPage() {
       <header>
         <p className="eyebrow">Your selection</p>
         <h1>
-          Your bag <span>{store.count}</span>
+          Your bag
         </h1>
       </header>
       {!store.items.length ? (

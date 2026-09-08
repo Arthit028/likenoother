@@ -147,3 +147,6 @@ button { color:inherit; font:inherit; border-radius:999px; }
 .drawer-scrim { border-radius: 0; }
 
 @media(min-width:701px){.cart-lines article>aside{padding-top:32px}}
+
+/* Keep drawer pricing prominent and aligned with the product name. */
+.drawer-price{font-size:16px;font-weight:700;padding-top:1px}
