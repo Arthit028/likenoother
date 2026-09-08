@@ -5,6 +5,7 @@ import { isPaidStoreCheckout } from '@/lib/checkout';
 import { getServiceSupabase } from '@/lib/supabase/service';
 import { getOrderBySession, type OrderRow } from '@/lib/order-repository';
 import { PaymentRetry } from '@/components/payment-retry';
+import { sendTrackedOrderEmail } from '@/lib/email';
 
 export const dynamic='force-dynamic';
 
@@ -17,7 +18,12 @@ export default async function Success({searchParams}:{searchParams:Promise<{sess
     try{
       const session=await new Stripe(key).checkout.sessions.retrieve(sessionId);
       paid=isPaidStoreCheckout(session);
-      const db=getServiceSupabase();if(paid&&db)order=await getOrderBySession(db,sessionId);
+      const db=getServiceSupabase();
+      if(paid&&db){
+        order=await getOrderBySession(db,sessionId);
+        const recipient=order.email||session.customer_details?.email;
+        if(recipient)await sendTrackedOrderEmail(db,order,'buyer_payment',recipient);
+      }
     }catch{}
   }
   if(!paid)return <main className="status-page status-error"><span className="status-mark" aria-hidden="true">!</span><p className="eyebrow">Payment not confirmed</p><h1>We could not confirm<br/><em>this payment yet.</em></h1><p className="status-copy">Your bag is safe. Check again in a moment, or return to your bag and try checkout again.</p><div className="status-actions"><PaymentRetry/><Link className="secondary-cta" href="/cart">Return to your bag <span>↗</span></Link><Link className="secondary-cta" href="/contact">Need help? Contact us <span>↗</span></Link></div></main>;
