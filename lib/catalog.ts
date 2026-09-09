@@ -42,6 +42,26 @@ export const journal: JournalEntry[] = [
   {slug:'lighting-the-quiet-corner',tag:'Living',title:'Lighting the quiet corner',excerpt:'A practical guide to pools of light, softer rooms, and choosing the right glow.',color:'#f2b521'},
 ];
 
+export function formatColorName(value:string){
+  return value.split('+').map(part=>{
+    const cleaned=part.replace(/\s+/g,' ').trim();
+    const multicolor=cleaned.match(/^multi\s*color\s*#?\s*(\d+)$/i);
+    if(multicolor)return `Multicolor ${multicolor[1]}`;
+    return cleaned
+      .replace(/orangecolour/gi,'Orange')
+      .replace(/\bnevy\b/gi,'Navy')
+      .replace(/\bgrey\b/gi,'Gray')
+      .split(' ')
+      .filter(Boolean)
+      .map(word=>word.charAt(0).toUpperCase()+word.slice(1).toLowerCase())
+      .join(' ');
+  }).join(' + ');
+}
+
+export function formatProductName(value:string){
+  return value.replace(/\b(lamp|vase|tray|catchall|bookend|pendant)\b/gi,word=>word.charAt(0).toUpperCase()+word.slice(1).toLowerCase());
+}
+
 export const formatTHB = (amount:number) => new Intl.NumberFormat('en-TH',{style:'currency',currency:'THB',maximumFractionDigits:0}).format(amount);
 export const findProduct = (slug:string) => products.find((p)=>p.slug===slug);
 export function getConfiguredPrice(product:Product, selections:Record<string,string>={},colorName?:string,variantId?:string){

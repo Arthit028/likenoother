@@ -1,4 +1,4 @@
-import { getConfiguredPrice, type Product } from './catalog';
+import { formatColorName, getConfiguredPrice, type Product } from './catalog';
 import { primaryColorOption, resolveVariant, variantGallery } from './product-variants';
 import { z } from 'zod';
 
@@ -19,13 +19,13 @@ export function validateCheckoutItem(p:Product,item:CheckoutItem){
   if(p.status!=='published')throw new Error('A product in your bag is no longer available.');
   const variant=resolveVariant(p,item);
   if(!variant?.id)throw new Error(`The selected ${p.name} variant is unavailable. Please choose it again.`);
-  const color={name:variant.colorName,value:variant.colorValue};
+  const color={name:formatColorName(variant.colorName),value:variant.colorValue};
   const options=item.options||{},primary=primaryColorOption(p);
   if(Object.keys(options).some(key=>!p.options?.some(option=>option.key===key)))throw new Error('An option in your bag is no longer available. Please add the product again.');
   for(const option of p.options||[]){
     const choice=option.choices.find(choice=>choice.value===options[option.key]);
     if(option===primary){
-      const matching=option.choices.find(choice=>choice.name===variant.colorName);
+      const matching=option.choices.find(choice=>choice.name===variant.colorName||formatColorName(choice.name)===variant.colorName);
       if(!matching && options[option.key]===undefined)continue;
       if(!matching||matching.value!==options[option.key])throw new Error('Your colour options have changed. Please add the product again.');
     }else if(!choice)throw new Error(`The selected ${option.label.toLowerCase()} is unavailable.`);

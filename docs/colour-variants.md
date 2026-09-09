@@ -16,6 +16,7 @@ Made-to-order lead times and enabled/disabled availability remain unchanged; no 
 ## Checkout safeguards
 
 - Cart lines carry stable variant IDs, so changing a colour name does not change its identity.
+- Storefront labels normalize common catalog spelling and casing issues for shoppers while preserving the original variant keys and IDs.
 - Old name-only cart lines are accepted only when they identify one enabled variant.
 - Checkout always verifies the published product, enabled variant, SKU, options and THB price against the database. It never uses the static demo catalog or the storefront cache.
 - A database outage blocks checkout with a retry message. Order snapshot failures also block the payment redirect.

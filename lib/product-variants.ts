@@ -1,13 +1,16 @@
-import type { Product, ProductMedia } from './catalog';
+import { formatColorName, type Product, type ProductMedia } from './catalog';
 
 export type VariantSelection = { variantId?: string; color: string };
 
 // An explicit ID is authoritative. Never silently replace a retired variant.
 export function resolveVariant(product: Product, selection: VariantSelection) {
   const variants = (product.variants || []).filter(variant => variant.enabled);
-  if (selection.variantId) return variants.find(variant => variant.id === selection.variantId);
+  if (selection.variantId) {
+    const variant=variants.find(variant => variant.id === selection.variantId);
+    return variant?{...variant,colorName:formatColorName(variant.colorName)}:undefined;
+  }
   const matches = variants.filter(variant => variant.colorName === selection.color);
-  return matches.length === 1 ? matches[0] : undefined;
+  return matches.length === 1 ? {...matches[0],colorName:formatColorName(matches[0].colorName)} : undefined;
 }
 
 export function selectionAvailable(product: Product, selection: VariantSelection) {

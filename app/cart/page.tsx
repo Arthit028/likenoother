@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from '@/components/native-link';
-import { formatTHB } from '@/lib/catalog';
+import { formatColorName, formatProductName, formatTHB } from '@/lib/catalog';
 import Image from 'next/image';
 import { cartLineKey, cartLinePrice } from '@/lib/cart';
 import { resolveVariant, selectionAvailable, variantGallery } from '@/lib/product-variants';
@@ -70,11 +70,11 @@ export default function CartPage() {
               const product = store.catalog.find(
                 (candidate) => candidate.id === item.productId,
               );
-              if (!product||!selectionAvailable(product,item)) return <article key={cartLineKey(item)}><p>{product?.name||'Product'} · {item.color} is currently unavailable. Remove it or choose another colour.</p><button onClick={()=>store.remove(index)}>Remove</button></article>;
+              if (!product||!selectionAvailable(product,item)) return <article key={cartLineKey(item)}><p>{product?formatProductName(product.name):'Product'} · {formatColorName(item.color)} is currently unavailable. Remove it or choose another colour.</p><button onClick={()=>store.remove(index)}>Remove</button></article>;
               const variant=resolveVariant(product,item);
               const hero=variantGallery(product.media,variant?.id)[0];
               const color =
-                product.colors.find((candidate) => candidate.name === (variant?.colorName||item.color)) ||
+                product.colors.find((candidate) => formatColorName(candidate.name) === formatColorName(variant?.colorName||item.color)) ||
                 product.colors[0];
               return (
                 <article key={cartLineKey(item)}>
@@ -82,9 +82,9 @@ export default function CartPage() {
                   <div>
                     <p>{product.category}</p>
                     <Link href={`/products/${product.slug}`}>
-                      <h2>{product.name}</h2>
+                      <h2>{formatProductName(product.name)}</h2>
                     </Link>
-                    <span>{variant?.colorName||item.color}{item.options && Object.keys(item.options).length ? ` · ${Object.values(item.options).join(' · ')}` : ''}</span>
+                    <span>{formatColorName(variant?.colorName||item.color)}{item.options && Object.keys(item.options).length ? ` · ${Object.values(item.options).join(' · ')}` : ''}</span>
                     <small>{product.leadTime}</small>
                     <div className="quantity">
                       <button onClick={() => store.update(index, item.quantity - 1)}>−</button>

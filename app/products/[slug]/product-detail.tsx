@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from '@/components/native-link';
 import { ProductVisual } from '@/components/product-visual';
 import { ProductCard } from '@/components/product-card';
-import { formatTHB, getConfiguredPrice, type ConfigOption, type Product, type ProductMedia } from '@/lib/catalog';
+import { formatColorName, formatProductName, formatTHB, getConfiguredPrice, type ConfigOption, type Product, type ProductMedia } from '@/lib/catalog';
 import { getConfiguredLayers } from '@/lib/configurable-media';
 import { optionsForColor, primaryColorOption, resolveVariant, variantGallery, selectionAvailable } from '@/lib/product-variants';
 import { useStore } from '@/components/store-provider';
@@ -22,6 +22,7 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
   const selectedPhotos = variantGallery(product.media,selectedVariant?.id);
   const configuredLayers = product.media?.some(item=>item.variantId===selectedVariant?.id)&&selectedVariant?.id ? null : getConfiguredLayers(product,selections);
   const experience = product.experience;
+  const productName = formatProductName(product.name);
   const gallery: (ProductMedia|null)[] = selectedPhotos.length ? selectedPhotos : product.media?.length ? [null] : [null,null,null];
   const available = selectionAvailable(product,{variantId,color:color.name});
   function chooseColor(next:{name:string;value:string},id?:string){
@@ -31,9 +32,9 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
   const detailSections=[{title:'Details & dimensions',content:<><p>{product.dimensions}</p><p>{product.description}</p></>},{title:'Materials & care',content:<><p>{product.material}</p><p>{product.careInstructions||'Wipe with a soft, dry cloth. Do not expose to high heat.'}</p></>},{title:'Technical information',content:<ul>{(experience?.technical||product.specifications).map(item=><li key={item}>{item}</li>)}</ul>},{title:'Warranty',content:<p>{product.warranty||'Two-year limited warranty for lighting and one year for non-electrical objects.'}</p>},{title:'Shipping & returns',content:<p>{product.shippingInfo||'Made to order in Bangkok with free shipping across Thailand.'}</p>},{title:'Made-to-order journey',content:<p>ORDER → PRINT → FINISH → TEST → SHIP. Your piece is made in Bangkok after checkout and tracked from our studio to your room.</p>}];
 
   return <main className="product-page">
-    <div className="breadcrumbs"><Link href="/shop">Shop</Link><span>/</span><Link href={categoryHref}>{product.category}</Link><span>/</span><b>{product.name}</b></div>
+    <div className="breadcrumbs"><Link href="/shop">Shop</Link><span>/</span><Link href={categoryHref}>{product.category}</Link><span>/</span><b>{productName}</b></div>
     <section className="product-main">
-      <div className="desktop-gallery light-on" aria-label={`${product.name} product photography`}>
+      <div className="desktop-gallery light-on" aria-label={`${productName} product photography`}>
         <div className="gallery-stack-toolbar"><span>01 / {String(gallery.length).padStart(2,'0')}</span></div>
         <div className="desktop-gallery-layout">
           <nav className="desktop-thumbnails" aria-label="Product image views">
@@ -55,12 +56,12 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
       </div>
       <div className="product-buy">
         <p className="eyebrow">{product.category} / Made to order</p>
-        <h1>{product.name}</h1>
+        <h1>{productName}</h1>
         <p className="product-byline">by {experience?.designer || 'Likenoother Studio'}</p>
         <p className="product-price">{formatTHB(price)}</p>
         <p className="product-short">{product.short}</p>
-        <div className="option-head"><b>Colour</b><span>{activeColor.name}{selectedVariant?.size && selectedVariant.size!=='Standard' ? ' · '+selectedVariant.size : ''}</span></div>
-        <div className="large-swatches">{product.variants ? product.variants.filter(v=>v.enabled).map(v=><button key={v.id||v.sku} type="button" onClick={()=>chooseColor({name:v.colorName,value:v.colorValue},v.id)} className={v===selectedVariant?'active':''} style={{background:v.colorValue}} aria-label={v.colorName+(v.size&&v.size!=='Standard'?' · '+v.size:'')} aria-pressed={v===selectedVariant}/>) : product.colors.map(c=><button key={c.name} type="button" onClick={()=>chooseColor(c)} className={c.name===color.name?'active':''} style={{background:c.value}} aria-label={c.name} aria-pressed={c.name===color.name}/>)}</div>
+        <div className="option-head"><b>Colour</b><span>{formatColorName(activeColor.name)}{selectedVariant?.size && selectedVariant.size!=='Standard' ? ' · '+selectedVariant.size : ''}</span></div>
+        <div className="large-swatches">{product.variants ? product.variants.filter(v=>v.enabled).map(v=><button key={v.id||v.sku} type="button" onClick={()=>chooseColor({name:v.colorName,value:v.colorValue},v.id)} className={v.id===selectedVariant?.id?'active':''} style={{background:v.colorValue}} aria-label={formatColorName(v.colorName)+(v.size&&v.size!=='Standard'?' · '+v.size:'')} aria-pressed={v.id===selectedVariant?.id}/>) : product.colors.map(c=><button key={c.name} type="button" onClick={()=>chooseColor(c)} className={c.name===color.name?'active':''} style={{background:c.value}} aria-label={formatColorName(c.name)} aria-pressed={c.name===color.name}/>)}</div>
         {(product.options || []).filter(option=>option!==primaryColorOption(product)).map(option => <ConfigOptionControl key={option.key} option={option} value={selections[option.key]} onChange={value => {setView(0);setSelections(current => ({ ...current, [option.key]: value }));}} />)}
         <div className="buy-row"><div className="quantity"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(Math.min(10, qty + 1))} aria-label="Increase quantity">+</button></div><button className="add-button" disabled={preview||!available} onClick={() => {if(!preview)add(product, activeColor.name, qty, selections, selectedVariant?.id)}}>{preview?'Preview only':!available?'Unavailable':'Add to bag'}</button></div>
         <p className="delivery-dot">● {product.leadTime} · Free shipping across Thailand</p>
@@ -76,5 +77,5 @@ export function ProductDetail({ product, related=[], preview=false }: { product:
   </main>;
 }
 
-function ConfigOptionControl({option,value,onChange}:{option:ConfigOption;value?:string;onChange:(value:string)=>void}){return <fieldset className="config-option"><legend>{option.label}</legend><div className={`config-choices${option.kind==='color'?' config-color-choices':''}`}>{option.choices.map(choice => <button type="button" key={choice.value} className={value === choice.value ? 'active' : ''} onClick={() => onChange(choice.value)}>{option.kind==='color'&&<i style={{background:choice.colorValue||(/^(#[0-9a-f]{6})$/i.test(choice.value)?choice.value:'#c8c4bc')}}/>}{choice.name}{choice.surcharge ? ` +${formatTHB(choice.surcharge)}` : ''}</button>)}</div></fieldset>}
-function GalleryVisual({item,product,color,layers,preview=false,priority=false}:{item:ProductMedia|null;product:Product;color:string;layers:ReturnType<typeof getConfiguredLayers>;preview?:boolean;priority?:boolean}){if(layers?.length)return <div className="configured-layer-stage" aria-label={`${product.name} in the selected configuration`}>{layers.map((layer,index)=><Image key={layer.id} className="configured-layer" src={layer.url} alt={layer.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw" priority={priority&&index===0}/>)}</div>;return item?<Image className="uploaded-product-photo" src={item.url} alt={item.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw" priority={priority}/>:<ProductVisual shape={product.shape} color={color} label={`${product.name} product view`}/>}
+function ConfigOptionControl({option,value,onChange}:{option:ConfigOption;value?:string;onChange:(value:string)=>void}){return <fieldset className="config-option"><legend>{option.label}</legend><div className={`config-choices${option.kind==='color'?' config-color-choices':''}`}>{option.choices.map(choice => <button type="button" key={choice.value} className={value === choice.value ? 'active' : ''} onClick={() => onChange(choice.value)}>{option.kind==='color'&&<i style={{background:choice.colorValue||(/^(#[0-9a-f]{6})$/i.test(choice.value)?choice.value:'#c8c4bc')}}/>}{option.kind==='color'?formatColorName(choice.name):choice.name}{choice.surcharge ? ` +${formatTHB(choice.surcharge)}` : ''}</button>)}</div></fieldset>}
+function GalleryVisual({item,product,color,layers,preview=false,priority=false}:{item:ProductMedia|null;product:Product;color:string;layers:ReturnType<typeof getConfiguredLayers>;preview?:boolean;priority?:boolean}){const productName=formatProductName(product.name);if(layers?.length)return <div className="configured-layer-stage" aria-label={`${productName} in the selected configuration`}>{layers.map((layer,index)=><Image key={layer.id} className="configured-layer" src={layer.url} alt={layer.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw" priority={priority&&index===0}/>)}</div>;return item?<Image className="uploaded-product-photo" src={item.url} alt={item.alt} unoptimized={preview} fill sizes="(max-width: 700px) 100vw, 62vw" priority={priority}/>:<ProductVisual shape={product.shape} color={color} label={`${productName} product view`}/>}
