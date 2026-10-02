@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCheckoutProductById, getCatalogProducts, CatalogUnavailableError } from '../lib/catalog-server';
+import { getCheckoutProductById, getCatalogProductById, getCatalogProductBySlug, getCatalogProducts, CatalogUnavailableError } from '../lib/catalog-server';
 import { checkoutImageUrl, checkoutRequestSchema, isPaidStoreCheckout } from '../lib/checkout';
 import type { Product } from '../lib/catalog';
 import { validAdminTransition, validTracking } from '../lib/order';
@@ -20,6 +20,20 @@ test('Stripe checkout uses the selected colour hero photo as a public URL',()=>{
   ]} as Product;
   assert.equal(checkoutImageUrl(product,'blue-id','https://www.likenoother.studio'),'https://www.likenoother.studio/api/media/blue');
   assert.equal(checkoutImageUrl(product,'missing','https://www.likenoother.studio'),'https://www.likenoother.studio/api/media/shared');
+});
+
+test('Stripe checkout accepts customer promotion codes', async()=>{
+  const { stripeCheckoutOptions } = await import('../lib/checkout');
+  assert.equal((stripeCheckoutOptions as { allow_promotion_codes?: boolean } | undefined)?.allow_promotion_codes, true);
+});
+
+test('Stripe checkout accepts only valid final session totals', async()=>{
+  const { stripeSessionAmount } = await import('../lib/checkout');
+  const readAmount = stripeSessionAmount as ((amount: unknown)=>number|undefined) | undefined;
+  assert.equal(typeof readAmount, 'function');
+  assert.equal(readAmount?.(875000), 875000);
+  assert.equal(readAmount?.(null), undefined);
+  assert.equal(readAmount?.(-1), undefined);
 });
 
 test('the confirmation page accepts only completed paid store sessions',()=>{
@@ -50,6 +64,8 @@ test('checkout never uses demo products or the storefront cache when Supabase is
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='test-public-key';
     globalThis.fetch=async()=>Response.json({message:'Database unavailable'},{status:503});
     await assert.rejects(getCheckoutProductById('pivot'),CatalogUnavailableError);
+    await assert.rejects(getCatalogProductBySlug('pivot'),CatalogUnavailableError);
+    await assert.rejects(getCatalogProductById('pivot'),CatalogUnavailableError);
     globalThis.fetch=async()=>{throw new Error('fetch failed')};
     await assert.rejects(getCheckoutProductById('pivot'),CatalogUnavailableError);
     let calls=0;

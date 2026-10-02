@@ -10,7 +10,7 @@ export const revalidate=60;
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
   const{slug}=await params;
   const entry=(await getJournalEntries()).find(item=>item.slug===slug);
-  return{title:entry?.title||'Journal',description:entry?.excerpt};
+  return{title:entry?.title||'Journal',description:entry?.excerpt,robots:{index:false,follow:false}};
 }
 
 export default async function ArticlePage({params}:{params:Promise<{slug:string}>}){

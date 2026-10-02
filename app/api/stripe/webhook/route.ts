@@ -3,6 +3,7 @@ import Stripe from'stripe';
 import{getServiceSupabase}from'@/lib/supabase/service';
 import{adminRecipients,sendTrackedOrderEmail}from'@/lib/email';
 import{getOrderBySession}from'@/lib/order-repository';
+import{stripeSessionAmount}from'@/lib/checkout';
 
 export async function POST(request:Request){
   const key=process.env.STRIPE_SECRET_KEY,secret=process.env.STRIPE_WEBHOOK_SECRET;
@@ -16,7 +17,8 @@ export async function POST(request:Request){
     const session=event.data.object as Stripe.Checkout.Session;
     const status=event.type==='checkout.session.async_payment_failed'?'cancelled':session.payment_status==='paid'?'paid':'pending_payment';
     const address=session.customer_details?.address;
-    await db.from('orders').update({status,email:session.customer_details?.email?.toLowerCase(),phone:session.customer_details?.phone,payment_intent_id:typeof session.payment_intent==='string'?session.payment_intent:null,shipping_address:address?{name:session.customer_details?.name,...address}:null,updated_at:new Date().toISOString()}).eq('stripe_session_id',session.id);
+    const totalAmount=stripeSessionAmount(session.amount_total);
+    await db.from('orders').update({status,...(totalAmount===undefined?{}:{total_amount:totalAmount}),email:session.customer_details?.email?.toLowerCase(),phone:session.customer_details?.phone,payment_intent_id:typeof session.payment_intent==='string'?session.payment_intent:null,shipping_address:address?{name:session.customer_details?.name,...address}:null,updated_at:new Date().toISOString()}).eq('stripe_session_id',session.id);
     const order=await getOrderBySession(db,session.id);
     await db.from('order_status_events').upsert({order_id:order.id,status,source:'stripe'},{onConflict:'order_id,status',ignoreDuplicates:true});
     if(status==='paid'&&order.email){await sendTrackedOrderEmail(db,order,'buyer_payment',order.email);for(const recipient of adminRecipients())await sendTrackedOrderEmail(db,order,'seller_payment',recipient)}

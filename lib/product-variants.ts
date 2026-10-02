@@ -18,8 +18,14 @@ export function selectionAvailable(product: Product, selection: VariantSelection
   return !selection.variantId && product.colors.some(color => color.name === selection.color);
 }
 
+/** Idea photography belongs in the story section, not the selectable gallery. */
+export function isIdeaMedia(item: Pick<ProductMedia, 'role'|'alt'|'url'|'storagePath'>) {
+  if (item.role === 'idea') return true;
+  return /(?:^|[\s_/-])(idea|mixboard)(?:[\s_.-]|$)/i.test(`${item.alt} ${item.url} ${item.storagePath || ''}`);
+}
+
 export function variantGallery(media: ProductMedia[] = [], variantId?: string) {
-  const ordered = [...media].filter(item=>item.role!=='idea').sort((a, b) => a.position - b.position);
+  const ordered = [...media].filter(item=>!isIdeaMedia(item)).sort((a, b) => a.position - b.position);
   const selected = variantId ? ordered.filter(item => item.variantId === variantId) : [];
   const shared = ordered.filter(item => !item.variantId);
   // Colour photos come first; shared dimensions/packaging follow. No other colour leaks in.

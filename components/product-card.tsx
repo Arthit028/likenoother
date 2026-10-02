@@ -52,7 +52,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
 
   return <article className="product-card">
     <Link href={`/products/${product.slug}`} className={`card-visual tone-${index % 4}`}>
-      {hero ? <Image className="product-photo" src={hero.url} alt={alt} fill sizes="(max-width: 700px) 100vw, (max-width: 1050px) 50vw, 25vw" /> : <ProductVisual shape={product.shape} color={color.value} label={alt} />}
+      {hero ? <Image className="product-photo" src={hero.url} alt={alt} fill sizes="(max-width: 1050px) 50vw, 25vw" /> : <ProductVisual shape={product.shape} color={color.value} label={alt} />}
       {product.isNew && <span className="new-badge">NEW</span>}
     </Link>
     <div className="card-info">

@@ -1,36 +1,108 @@
 'use client';
 import Link from '@/components/native-link';
 import Image from 'next/image';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useStore } from './store-provider';
 import type { Product } from '@/lib/catalog';
 
 export function SiteHeader({ products }: { products: Product[] }) {
-  const { count, setOpen } = useStore();
-  const [menu, setMenu] = useState(false);
-  const [search, setSearch] = useState(false);
+  const { count, ready, setOpen } = useStore();
+  const [overlay, setOverlay] = useState<'menu' | 'search' | null>(null);
   const [q, setQ] = useState('');
-  useEffect(() => { const open = menu || search; document.body.style.overflow = open ? 'hidden' : ''; if (!open) return; const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { setMenu(false); setSearch(false); setQ(''); } }; window.addEventListener('keydown', onKey); return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; }; }, [menu, search]);
+  const menuRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const overlayRef = useRef<'menu' | 'search' | null>(null);
+  const menu = overlay === 'menu';
+  const search = overlay === 'search';
+
+  function openOverlay(next: 'menu' | 'search', trigger: HTMLElement) {
+    const nestedTrigger = trigger.closest('.mobile-panel,.search-panel');
+    triggerRef.current = nestedTrigger ? (triggerRef.current || trigger) : trigger;
+    overlayRef.current = next;
+    setOpen(false);
+    setOverlay(next);
+  }
+
+  function closeOverlay() {
+    overlayRef.current = null;
+    setOverlay(null);
+    setQ('');
+  }
+
+  useEffect(() => {
+    document.body.style.overflow = overlay ? 'hidden' : '';
+    if (!overlay) return () => { document.body.style.overflow = ''; };
+
+    const panel = overlay === 'menu' ? menuRef.current : searchRef.current;
+    if (!panel) return () => { document.body.style.overflow = ''; };
+    const openedOverlay = overlay;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const background = Array.from(document.querySelectorAll<HTMLElement>('.announcement,.site-header,main,.site-footer,.cookie-note'));
+    background.forEach(node => node.setAttribute('inert', ''));
+
+    const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    const focusInitial = () => {
+      const target = openedOverlay === 'search' ? panel.querySelector<HTMLElement>('#global-search') : focusable()[0];
+      (target || panel).focus();
+    };
+    const frame = window.requestAnimationFrame(focusInitial);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeOverlay();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const nodes = focusable();
+      if (!nodes.length) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', onKeyDown);
+      background.forEach(node => node.removeAttribute('inert'));
+      document.body.style.overflow = '';
+      if (overlayRef.current === null || overlayRef.current === openedOverlay) {
+        (triggerRef.current || previousFocus)?.focus();
+        triggerRef.current = null;
+      }
+    };
+  }, [overlay]);
   const matches = q ? products.filter(p => (p.name + p.category + p.short).toLowerCase().includes(q.toLowerCase())) : [];
 
   return <>
     <div className="announcement">MADE TO ORDER IN BANGKOK · FREE SHIPPING ACROSS THAILAND</div>
     <header className="site-header">
-      <button className="mobile-menu" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}><i /><i /><i /></button>
+      <button className="mobile-menu" aria-label="Open menu" aria-expanded={menu} aria-controls="site-menu" onClick={event => openOverlay('menu', event.currentTarget)}><i /><i /><i /></button>
       <Link className="wordmark" href="/" aria-label="Likenoother home"><Image src="/brand/likenoother-logo.png" alt="" width={72} height={72} priority /></Link>
       <nav aria-label="Primary navigation"><Link href="/shop">Shop</Link><Link href="/shop?sort=newest">New</Link><Link href="/contact">Contact</Link></nav>
-      <div className="header-actions"><button onClick={() => setSearch(true)}>Search</button><button onClick={() => setOpen(true)}>Bag <span>{count}</span></button><button className="desktop-menu" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}><i /><i /><i /></button></div>
+      <div className="header-actions"><button aria-expanded={search} aria-controls="site-search" onClick={event => openOverlay('search', event.currentTarget)}>Search</button><button aria-label="Open bag" onClick={() => setOpen(true)}>Bag <span aria-label={ready ? `${count} items` : 'Loading bag'}>{ready ? count : '…'}</span></button><button className="desktop-menu" aria-label="Open menu" aria-expanded={menu} aria-controls="site-menu" onClick={event => openOverlay('menu', event.currentTarget)}><i /><i /><i /></button></div>
     </header>
-    <aside className={`mobile-panel ${menu ? 'show' : ''}`} role="dialog" aria-modal="true" aria-label="Site menu" aria-hidden={!menu}>
-      <div className="menu-panel-head"><button className="menu-close" aria-label="Close menu" onClick={() => setMenu(false)}>×</button><Image src="/brand/likenoother-logo.png" alt="Likenoother" width={70} height={70} /></div>
-      <nav aria-label="Menu navigation">{['Shop', 'New', 'Studio'].map(x => <Link key={x} href={x === 'Shop' ? '/shop' : x === 'New' ? '/shop?sort=newest' : '/studio'} onClick={() => setMenu(false)}><span>{x}</span></Link>)}</nav>
-      <div className="menu-panel-utils"><button onClick={() => { setMenu(false); setSearch(true); }}><span>Search</span><b className="icon-search" aria-hidden="true" /></button><Link href="/process" onClick={() => setMenu(false)}><span>Process & materials</span></Link><Link href="/trade" onClick={() => setMenu(false)}><span>Trade</span></Link><Link href="/contact" onClick={() => setMenu(false)}><span>Contact</span></Link></div>
+    <aside ref={menuRef} id="site-menu" className={`mobile-panel ${menu ? 'show' : ''}`} role="dialog" aria-modal="true" aria-label="Site menu" aria-hidden={!menu} inert={!menu} tabIndex={-1}>
+      <div className="menu-panel-head"><button type="button" className="menu-close" aria-label="Close menu" onClick={closeOverlay}>×</button><Image src="/brand/likenoother-logo.png" alt="Likenoother" width={70} height={70} /></div>
+      <nav aria-label="Menu navigation">{['Shop', 'New', 'Studio'].map(x => <Link key={x} href={x === 'Shop' ? '/shop' : x === 'New' ? '/shop?sort=newest' : '/studio'} onClick={closeOverlay}><span>{x}</span></Link>)}</nav>
+      <div className="menu-panel-utils"><button type="button" onClick={event => openOverlay('search', event.currentTarget)}><span>Search</span><b className="icon-search" aria-hidden="true" /></button><Link href="/process" onClick={closeOverlay}><span>Process & materials</span></Link><Link href="/contact" onClick={closeOverlay}><span>Contact</span></Link></div>
       <p>DESIGNED AND MADE IN BANGKOK<br />13°45′N / 100°30′E</p>
     </aside>
-    <div className={`search-panel ${search ? 'show' : ''}`} role="dialog" aria-modal="true" aria-label="Search" aria-hidden={!search}>
-      <div className="search-top"><label htmlFor="global-search">Search Likenoother</label><button onClick={() => { setSearch(false); setQ(''); }}>Close</button></div>
-      <input id="global-search" autoFocus={search} value={q} onChange={e => setQ(e.target.value)} placeholder="What are you looking for?" />
-      {q && <div className="search-results">{matches.length ? matches.map(p => <Link onClick={() => setSearch(false)} key={p.id} href={`/products/${p.slug}`}><span>{p.name}</span><small>{p.category} · ฿{p.price.toLocaleString()}</small></Link>) : <p>No objects found for “{q}”.</p>}</div>}
+    <div ref={searchRef} id="site-search" className={`search-panel ${search ? 'show' : ''}`} role="dialog" aria-modal="true" aria-label="Search" aria-hidden={!search} inert={!search} tabIndex={-1}>
+      <div className="search-top"><label htmlFor="global-search">Search Likenoother</label><button type="button" onClick={closeOverlay}>Close</button></div>
+      <input id="global-search" value={q} onChange={e => setQ(e.target.value)} placeholder="What are you looking for?" />
+      {q && <div className="search-results">{matches.length ? matches.map(p => <Link onClick={closeOverlay} key={p.id} href={`/products/${p.slug}`}><span>{p.name}</span><small>{p.category} · ฿{p.price.toLocaleString()}</small></Link>) : <p>No objects found for “{q}”.</p>}</div>}
     </div>
   </>;
 }

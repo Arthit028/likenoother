@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-14T00:00:00+07:00",
+  "title": "Design System: Likenoother Studio",
+  "extensions": {
+    "colorMeta": {
+      "cream": { "role": "neutral", "displayName": "Warm Paper", "canonical": "#f4f1ea" },
+      "paper": { "role": "neutral", "displayName": "Paper Surface", "canonical": "#f4f1ea" },
+      "ink": { "role": "neutral", "displayName": "Ink Black", "canonical": "#171717" },
+      "red": { "role": "primary", "displayName": "Studio Red", "canonical": "#b21f35" },
+      "yellow": { "role": "secondary", "displayName": "Mustard Signal", "canonical": "#f2b521" },
+      "blue": { "role": "secondary", "displayName": "Bangkok Teal", "canonical": "#07566d" },
+      "grey": { "role": "neutral", "displayName": "Studio Grey", "canonical": "#c8c4bc" },
+      "muted-text": { "role": "neutral", "displayName": "Muted Text", "canonical": "#62605b" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Studio Display", "purpose": "Identity-defining hero statements and section openings." },
+      "editorial-headline": { "displayName": "Editorial Headline", "purpose": "Collection and page-level introductions." },
+      "title": { "displayName": "Object Title", "purpose": "Product names and high-priority object labels." },
+      "body": { "displayName": "Body", "purpose": "Readable product, process, and supporting copy." },
+      "label": { "displayName": "Metadata Label", "purpose": "Navigation, eyebrows, availability, and compact UI labels." }
+    },
+    "shadows": [
+      { "name": "object-depth", "value": "inset 30px 8px 40px rgba(255,255,255,.16), 20px 38px 60px rgba(85,34,16,.28)", "purpose": "Add volume to the homepage sculptural object." },
+      { "name": "drawer-lift", "value": "-24px 0 70px #17171766", "purpose": "Separate the mobile menu from the page as it enters from the edge." }
+    ],
+    "motion": [
+      { "name": "state-transition", "value": "250ms ease", "purpose": "Default overlay visibility and focus-state transitions." },
+      { "name": "drawer-transition", "value": "350ms cubic-bezier(.2,.75,.25,1)", "purpose": "Cart and menu surfaces entering from an edge." },
+      { "name": "media-hover", "value": "450ms ease", "purpose": "Subtle product image scale on hover." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "700px" },
+      { "name": "compact", "value": "1050px" },
+      { "name": "wide", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Confident, full-width purchase or checkout action.",
+      "html": "<button class=\"ds-btn-primary\">ADD TO BAG <span aria-hidden=\"true\">↗</span></button>",
+      "css": ".ds-btn-primary { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:52px; padding:18px 20px; border:0; border-radius:999px; background:#171717; color:#f4f1ea; font:400 11px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; letter-spacing:.1em; text-transform:uppercase; transition:background .25s ease, transform .25s ease; } .ds-btn-primary:hover { background:#b21f35; } .ds-btn-primary:focus-visible { outline:2px solid #07566d; outline-offset:3px; }"
+    },
+    {
+      "name": "Outline Action",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Quiet editorial action used for exploration and filters.",
+      "html": "<button class=\"ds-btn-outline\">EXPLORE THE COLLECTION <span aria-hidden=\"true\">↗</span></button>",
+      "css": ".ds-btn-outline { display:flex; align-items:center; justify-content:space-between; min-height:44px; padding:12px 16px; border:1px solid #171717; border-radius:999px; background:transparent; color:#171717; font:400 11px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; transition:background .25s ease, color .25s ease; } .ds-btn-outline:hover { background:#171717; color:#f4f1ea; } .ds-btn-outline:focus-visible { outline:2px solid #07566d; outline-offset:3px; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip-active",
+      "description": "Compact catalogue filter with an unmistakable selected state.",
+      "html": "<button class=\"ds-chip ds-chip-active\">All</button>",
+      "css": ".ds-chip { min-height:44px; padding:8px 16px; border:1px solid rgba(41,41,41,.4); border-radius:999px; background:transparent; color:#171717; font:400 11px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; } .ds-chip-active { border-color:#171717; background:#171717; color:#f4f1ea; } .ds-chip:focus-visible { outline:2px solid #07566d; outline-offset:3px; }"
+    },
+    {
+      "name": "Product Card",
+      "kind": "card",
+      "refersTo": "product-card",
+      "description": "Image-led catalogue unit with short metadata and a quiet action.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-media\"></div><div class=\"ds-card-info\"><h3>Mira Wavy Lamp</h3><small>Mustard Yellow · Ships in 5–10 days</small><strong>THB 4,500</strong></div></article>",
+      "css": ".ds-card { overflow:hidden; background:#f4f1ea; color:#171717; } .ds-card-media { aspect-ratio:1; background:#e8e2d6; } .ds-card-info { display:flex; flex-direction:column; gap:8px; padding:18px; } .ds-card-info h3 { margin:0; font:700 17px/1.15 \"Helvetica Neue\", Helvetica, Arial, sans-serif; letter-spacing:-.02em; } .ds-card-info small { color:#62605b; font:400 10px/1.4 \"Helvetica Neue\", Helvetica, Arial, sans-serif; } .ds-card-info strong { font:700 16px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; }"
+    },
+    {
+      "name": "Underline Field",
+      "kind": "input",
+      "refersTo": "input-underline",
+      "description": "Low-chrome search or newsletter field that keeps the prompt visible.",
+      "html": "<label class=\"ds-field\">Email address<input type=\"email\" placeholder=\"Email address\" /></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:6px; color:#171717; font:400 10px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; letter-spacing:.1em; text-transform:uppercase; } .ds-field input { min-height:44px; width:100%; padding:8px 0; border:0; border-bottom:1px solid #171717; border-radius:0; background:transparent; color:#171717; font:400 16px/1.4 \"Helvetica Neue\", Helvetica, Arial, sans-serif; letter-spacing:normal; outline:0; } .ds-field input:focus-visible { outline:2px solid #07566d; outline-offset:3px; }"
+    },
+    {
+      "name": "Site Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Centered, uppercase editorial navigation with quiet state changes.",
+      "html": "<nav class=\"ds-nav\"><a href=\"/shop\">Shop</a><a href=\"/shop?sort=newest\">New</a><a href=\"/contact\">Contact</a></nav>",
+      "css": ".ds-nav { display:flex; gap:30px; align-items:center; font:400 12px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; } .ds-nav a { position:relative; color:#171717; text-decoration:none; } .ds-nav a::after { content:\"\"; position:absolute; right:100%; bottom:-5px; left:0; height:1px; background:currentColor; transition:right .25s ease; } .ds-nav a:hover::after { right:0; } .ds-nav a:focus-visible { outline:2px solid #07566d; outline-offset:3px; }"
+    },
+    {
+      "name": "Cart Drawer",
+      "kind": "custom",
+      "refersTo": "cart-drawer",
+      "description": "Right-edge task surface for reviewing the bag without losing the storefront.",
+      "html": "<aside class=\"ds-drawer\" aria-label=\"Shopping bag\"><header><strong>YOUR BAG <span>2</span></strong><button>Close</button></header><div class=\"ds-drawer-body\">Mira Wavy Lamp<br /><small>THB 4,500</small></div><a class=\"ds-btn-primary\" href=\"/cart\">VIEW BAG &amp; CHECKOUT <span>↗</span></a></aside>",
+      "css": ".ds-drawer { display:flex; flex-direction:column; width:min(520px,100%); min-height:320px; background:#f4f1ea; color:#171717; box-shadow:-24px 0 70px #17171766; } .ds-drawer header { display:flex; align-items:center; justify-content:space-between; min-height:80px; padding:0 25px; border-bottom:1px solid rgba(41,41,41,.2); } .ds-drawer header strong { font:400 12px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; letter-spacing:.12em; } .ds-drawer header button { min-height:44px; border:0; background:transparent; color:#171717; text-decoration:underline; } .ds-drawer-body { flex:1; padding:24px 25px; font:700 21px/1.2 \"Helvetica Neue\", Helvetica, Arial, sans-serif; } .ds-drawer-body small { display:block; margin-top:8px; color:#62605b; font:400 12px/1.4 \"Helvetica Neue\", Helvetica, Arial, sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Editorial Object Studio",
+    "overview": "Likenoother presents functional lighting and objects as collectible design. The interface uses the discipline of an editorial catalogue—large typographic statements, measured labels, thin rules, and generous negative space—while keeping the product itself tactile through warm photography and sculptural color.\n\nThe system is intentionally restrained at rest. Cream paper, black ink, and a single typographic voice create a quiet stage; red, yellow, and blue appear as deliberate signals for emphasis, process, and action. The visual world is persuasive and image-led, but the shopping path remains direct: browse, choose a variant, add to bag, and check out.",
+    "keyCharacteristics": ["High-contrast editorial scale with compressed display headlines.", "Warm paper surfaces and ink typography as the default canvas.", "Color accents used as punctuation, not decoration everywhere.", "Image-first product browsing with short, uppercase metadata.", "Pill-shaped actions against mostly square editorial containers.", "Flat-by-default surfaces with depth supplied by photography and restrained shadows."],
+    "rules": [
+      { "name": "The Accent Rarity Rule", "body": "Keep the paper-and-ink base dominant. Red, yellow, and blue should make a specific message or state more memorable, not compete with the object being sold.", "section": "colors" },
+      { "name": "The Split Voice Rule", "body": "Let the sans-serif carry facts and structure; use italic emphasis for the human or atmospheric half of a statement. Do not introduce another display family without a clear brand reason.", "section": "typography" },
+      { "name": "The Framed Catalogue Rule", "body": "Keep the content framed by calm outer gutters and clear horizontal rules. Let the product image establish the rhythm; do not fill every gap with UI chrome.", "section": "layout" },
+      { "name": "The Flat-By-Default Rule", "body": "Surfaces are flat at rest. A shadow must explain movement, object volume, or a floating layer; it should not be used to make every card look like a separate tile.", "section": "elevation" }
+    ],
+    "dos": ["Do keep Warm Paper as the dominant background and Ink Black as the primary reading/action color.", "Do use large type to establish section hierarchy before adding more UI.", "Do preserve the 44px touch-target floor on mobile controls.", "Do pair every product image with descriptive alternative text and a clear product/variant label.", "Do use one clear action per decision point: Explore, Add to Bag, View bag, or Secure checkout.", "Do use Studio Red, Mustard Signal, and Bangkok Teal as deliberate signals with a reason."],
+    "donts": ["Don't turn the catalogue into a grid of identical floating cards with heavy shadows.", "Don't introduce a second decorative font without a specific editorial role.", "Don't let long product names or variant labels collide with controls at compact widths.", "Don't use vague action labels when the action can be named directly; prefer Subscribe, Add to Bag, or Secure checkout.", "Don't hide loading or error states without preserving layout and explaining what is happening.", "Don't use the Journal as an unannounced primary navigation destination while it is intentionally kept hidden from the public shell."]
+  }
+}

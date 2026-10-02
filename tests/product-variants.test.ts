@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { products, type Product, type ProductMedia } from '../lib/catalog';
-import { resolveVariant, variantGallery, optionsForColor, selectionAvailable } from '../lib/product-variants';
+import { isIdeaMedia, resolveVariant, variantGallery, optionsForColor, selectionAvailable } from '../lib/product-variants';
 import { cartLineKey, cartLinePrice, readCart } from '../lib/cart';
 import { validateCheckoutItem } from '../lib/checkout';
 import { productInputSchema } from '../lib/admin/product-schema';
@@ -22,6 +22,15 @@ test('each colour gallery contains all its photos followed by shared photos only
   assert.deepEqual(variantGallery(media.filter(m=>m.variantId), 'unknown'),[]);
   assert.deepEqual(variantGallery([...media,media[1]],red).map(m=>m.id),['red-front','red-side','shared','dimensions']);
   assert.equal(media[0].id,'shared');
+});
+
+test('Idea photography stays in the story section, never in the product gallery',()=>{
+  const idea:ProductMedia={id:'idea-photo',position:1,role:'idea',url:'/idea.webp',alt:'Idea photography'};
+  const mislabeledIdea:ProductMedia={id:'legacy-idea-photo',position:2,role:'hero',url:'/api/media/legacy-idea-photo',storagePath:'product/mixboard-image-3.png',alt:'Flex 001 lamp product view'};
+  const gallery=variantGallery([media[0],idea,mislabeledIdea,...media.slice(1)],red);
+  assert.equal(gallery.some(item=>item.role==='idea'),false);
+  assert.equal(isIdeaMedia(mislabeledIdea),true);
+  assert.deepEqual(gallery.map(item=>item.id),['red-front','red-side','shared','dimensions']);
 });
 
 test('variant IDs survive renames and never fall back from an invalid ID to a matching colour',()=>{

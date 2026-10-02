@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { getPublishIssues, productInputSchema } from '../lib/admin/product-schema.ts';
 import { publishSavedProduct, saveProductDraft } from '../lib/admin/product-client.ts';
 import { getConfiguredPrice, type Product } from '../lib/catalog.ts';
+import { fitImageWithin, optimizedImageFile } from '../lib/image-optimization.ts';
 
 const validProduct = {
   name: 'Arc Table Lamp',
@@ -19,6 +20,16 @@ const validProduct = {
     { storagePath: 'arc-table-lamp/hero.webp', altText: 'Arc table lamp in Signal Red', position: 0, role: 'hero' as const },
   ],
 };
+
+test('image policy caps product photos at 2048px without upscaling or cropping', () => {
+  assert.deepEqual(fitImageWithin(4096, 2048, 2048), { width: 2048, height: 1024 });
+  assert.deepEqual(fitImageWithin(1200, 900, 2048), { width: 1200, height: 900 });
+});
+
+test('optimized uploads use WebP names and preserve the original base name', () => {
+  assert.deepEqual(optimizedImageFile('Pivot Hero.JPG'), { fileName: 'pivot-hero.webp', contentType: 'image/webp' });
+  assert.deepEqual(optimizedImageFile('layer.png'), { fileName: 'layer.webp', contentType: 'image/webp' });
+});
 
 test('admin product validation accepts a complete draft', () => {
   const parsed = productInputSchema.parse(validProduct);

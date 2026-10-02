@@ -4,6 +4,14 @@ import { z } from 'zod';
 
 export type CheckoutItem = { productId:string; variantId?:string; color:string; quantity:number; options?:Record<string,string> };
 
+/** Enable Stripe's native promotion-code field on the hosted checkout page. */
+export const stripeCheckoutOptions = { allow_promotion_codes: true } as const;
+
+/** Return a safe Stripe Checkout total for persisting the final paid amount. */
+export function stripeSessionAmount(amount: unknown): number | undefined {
+  return typeof amount === 'number' && Number.isSafeInteger(amount) && amount >= 0 ? amount : undefined;
+}
+
 export const checkoutRequestSchema = z.object({
   items:z.array(z.object({
     productId:z.string().min(1),

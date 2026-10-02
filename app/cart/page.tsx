@@ -46,14 +46,19 @@ export default function CartPage() {
   }
 
   return (
-    <main className="cart-page">
+    <main className="cart-page" aria-busy={!store.ready}>
       <header>
         <p className="eyebrow">Your selection</p>
         <h1>
           Your bag
         </h1>
       </header>
-      {!store.items.length ? (
+      {!store.ready ? (
+        <section className="cart-loading cart-loading-page" role="status" aria-live="polite">
+          <span className="cart-loading-mark" aria-hidden="true" />
+          <p>Loading your bag…</p>
+        </section>
+      ) : !store.items.length ? (
         <section className="cart-empty">
           <h2>
             Nothing here—<em>yet.</em>

@@ -42,6 +42,7 @@ b,
 em {
   font-family: var(--font-sans) !important;
   font-style: italic;
+  font-weight: 400;
   font-size: calc(1em - 2px);
 }
 
@@ -484,6 +485,7 @@ em {
 
 .process-art:before,
 .process-art:after {
+  display: none;
   border-color: #1717172d;
 }
 
@@ -601,7 +603,7 @@ em {
 
 .campaign h2 em {
   font-family: var(--font-sans);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--red);
 }
 
@@ -1948,6 +1950,7 @@ body:has(.landing-page) .mobile-menu i {
 .bangkok-feature h2 em {
   color: var(--yellow);
   font-style: italic;
+  font-weight: 400;
 }
 
 .bangkok-feature p:not(.eyebrow) {
@@ -2034,6 +2037,7 @@ body:has(.landing-page) .mobile-menu i {
 .final-statement h2 em {
   color: var(--yellow);
   font-style: italic;
+  font-weight: 400;
 }
 
 .final-statement>a {
@@ -3027,6 +3031,57 @@ body:has(.landing-page) .mobile-menu i {
   }
 }
 
+/* Keep the admin shell inside the viewport on narrow screens. The nav rail
+   remains horizontally scrollable, while page content can shrink and wrap. */
+@media(max-width:700px) {
+  .admin-workspace,
+  .admin-nav,
+  .admin-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .admin-workspace {
+    overflow-x: hidden;
+  }
+
+  .admin-nav nav {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-content {
+    overflow-x: hidden;
+  }
+
+  .admin-products,
+  .admin-dashboard,
+  .admin-team,
+  .admin-orders,
+  .admin-journal,
+  .product-editor,
+  .admin-products > header,
+  .admin-team > header,
+  .admin-dashboard > header,
+  .editor-header {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .admin-products > header > div,
+  .admin-team > header > div,
+  .admin-dashboard > header > div,
+  .editor-header > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 /* Rounded controls and slightly more generous storefront type */
 .filter-group button,
 .quick-add,
@@ -3067,7 +3122,8 @@ body:has(.landing-page) .mobile-menu i {
 }
 
 /* Product detail copy is intentionally generous for comfortable reading. */
-.product-buy .product-short { font-size: 16px; line-height: 1.7; }
+.product-buy .product-short,
+.product-buy .product-description { font-size: 16px; line-height: 1.7; white-space: pre-line; }
 .product-buy .product-sku { font-size: 11px; }
 .product-buy .delivery-dot { font-size: 12px; }
 .product-buy details summary { font-size: 12px; }
@@ -3083,6 +3139,14 @@ body:has(.landing-page) .mobile-menu i {
   .admin-journal-row>small:nth-of-type(1),
   .admin-journal-row>b:last-child { display:none; }
   .admin-journal-swatch { width:40px; height:40px; }
+}
+
+/* Journal and trade are temporarily hidden from the customer-facing navigation. */
+.site-footer a[href="/journal"],
+.site-footer a[href="/trade"],
+.menu-panel-utils a[href="/journal"],
+.menu-panel-utils a[href="/trade"] {
+  display: none !important;
 }
 
 /* Journal composer and flexible article layouts */
@@ -3403,7 +3467,8 @@ body:has(.landing-page) .mobile-menu i {
 
 /* Keep the collection and notes sections connected as one homepage story. */
 .products-section {
-  padding-bottom: 0;
+  /* Give section 05 a deliberate handoff into the red section 06 statement. */
+  padding-bottom: clamp(72px, 8vw, 128px);
 }
 
 .products-section .product-grid {
@@ -3501,6 +3566,29 @@ body:has(.landing-page) .mobile-menu i {
   font-size: 9px;
   line-height: 1;
   white-space: nowrap;
+}
+
+/* Keep every product card's price and quick action together on the same baseline. */
+.product-card .card-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.product-card .card-bottom {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.product-card .card-price {
+  margin: 0;
+}
+
+.product-card .quick-add {
+  flex: 0 0 auto;
 }
 
 @media(max-width:1050px) {
@@ -3617,7 +3705,8 @@ body:has(.landing-page) .mobile-menu i {
   }
   .product-byline { margin:0; font-size:15px; line-height:1.4; }
   .product-buy .product-price { margin:28px 0 0; font-size:18px; font-weight:600; }
-  .product-buy .product-short { max-width:620px; margin:34px 0; font-size:16px; line-height:1.65; }
+  .product-buy .product-short,
+  .product-buy .product-description { max-width:620px; margin:34px 0; font-size:16px; line-height:1.65; }
   .product-buy .product-sku { margin-top:18px; }
 }
 
@@ -3911,5 +4000,443 @@ body:has(.landing-page) .mobile-menu i {
   .status-actions .primary-cta,
   .status-actions .secondary-cta {
     width: 100%;
+  }
+}
+
+/* Mobile touch targets: preserve the visual scale while making controls easier to tap. */
+@media(max-width:700px) {
+  .mobile-menu {
+    width: 44px;
+    height: 44px;
+  }
+
+  .header-actions > button[aria-label="Open bag"] {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .large-swatches button {
+    width: 44px;
+    height: 44px;
+    padding: 3px;
+    background-clip: content-box;
+  }
+
+  .drawer-head button,
+  .search-top button,
+  .mobile-panel > button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+  }
+
+  .shop-tools input,
+  .shop-tools select {
+    min-height: 44px;
+  }
+}
+
+/* Cross-surface consistency pass: keep every customer page in the same
+   editorial object-studio system without changing copy or behavior. */
+:root {
+  --surface-gutter: clamp(18px, 4vw, 64px);
+  --surface-space: clamp(72px, 8vw, 128px);
+  --hairline: rgba(23, 23, 23, .2);
+  --muted: #62605b;
+  --focus: var(--blue);
+}
+
+body:not(:has(.admin-page)) {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+/* One shell rhythm across desktop and mobile. */
+.site-header {
+  height: 74px;
+  border-bottom-color: var(--hairline);
+}
+
+.site-header nav a,
+.header-actions > button,
+.mobile-menu,
+.desktop-menu {
+  min-height: 44px;
+  align-items: center;
+}
+
+.site-header nav a {
+  display: inline-flex;
+  padding-block: 12px;
+}
+
+.header-actions > button {
+  display: inline-flex;
+  justify-content: center;
+}
+
+.site-footer {
+  border-top: 1px solid rgba(255, 255, 255, .18);
+}
+
+/* Shared editorial page openings. */
+.shop-page .shop-hero,
+.editorial-page > header,
+.info-page > header {
+  padding: clamp(72px, 9vw, 128px) var(--surface-gutter) clamp(56px, 6vw, 96px);
+  border-bottom-color: var(--hairline);
+}
+
+.shop-page .shop-hero .eyebrow,
+.editorial-page > header .eyebrow,
+.info-page > header .eyebrow,
+.cart-page > header .eyebrow {
+  margin-bottom: 24px;
+  color: var(--ink);
+  font-size: 10px;
+  letter-spacing: .18em;
+}
+
+.shop-page .shop-hero h1,
+.editorial-page > header h1,
+.info-page > header h1,
+.cart-page > header h1 {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  line-height: .88;
+  letter-spacing: -.06em;
+}
+
+.shop-page .shop-hero h1 em,
+.editorial-page > header h1 em,
+.info-page > header h1 em,
+.cart-page > header h1 em {
+  color: var(--red);
+  font-family: var(--font-sans) !important;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.shop-page .shop-hero > p:last-child,
+.info-page > header > p:last-child {
+  max-width: 38ch;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.cart-page {
+  padding: var(--surface-space) var(--surface-gutter) clamp(96px, 10vw, 160px);
+}
+
+.cart-page > header {
+  padding-bottom: 32px;
+  border-bottom-color: var(--hairline);
+}
+
+/* Make actions, chips, and focus states feel like one family. */
+.primary-cta,
+.secondary-cta,
+.quick-add,
+.add-button,
+.checkout-btn {
+  border-radius: 999px;
+  min-height: 44px;
+}
+
+.hero .primary-cta,
+.process-copy .primary-cta,
+.bangkok-feature .primary-cta,
+.final-statement .primary-cta,
+.info-page .primary-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 230px;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.hero .primary-cta:hover,
+.process-copy .primary-cta:hover,
+.bangkok-feature .primary-cta:hover,
+.final-statement .primary-cta:hover,
+.info-page .primary-cta:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.add-button,
+.checkout-btn {
+  min-height: 52px;
+  padding: 16px 20px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.add-button:hover,
+.checkout-btn:hover {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.shop-tools,
+.cart-note,
+.order-summary,
+.product-details-list,
+.journal-list > a {
+  border-color: var(--hairline);
+}
+
+.filter-group button,
+.color-nav button,
+.large-swatches button,
+.quantity button,
+.qty button {
+  min-height: 44px;
+}
+
+.shop-tools input,
+.shop-tools select,
+.footer-top input,
+.cart-note textarea,
+.account-page input {
+  border-color: rgba(23, 23, 23, .55);
+}
+
+::placeholder {
+  color: #6d6961;
+  opacity: 1;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Shared catalogue geometry. */
+.product-grid,
+.shop-grid,
+.related-grid {
+  gap: clamp(12px, 1.25vw, 18px);
+  background: transparent;
+  border: 0;
+}
+
+.product-card .card-visual {
+  aspect-ratio: 1 / 1;
+  background: var(--grey);
+}
+
+.product-card .card-info {
+  padding: clamp(12px, 1.4vw, 18px);
+  background: var(--paper);
+}
+
+.product-card .card-info h3 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.product-card .card-info small,
+.product-card .card-color,
+.product-card .card-options {
+  color: var(--muted);
+}
+
+.product-card .quick-add {
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.product-card .quick-add:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Product pages share the same reading measure and purchase hierarchy as the
+   catalogue rather than introducing a separate type system. */
+.product-buy {
+  padding: clamp(34px, 5vw, 96px) clamp(20px, 4vw, 64px) 72px;
+}
+
+.product-buy > .eyebrow {
+  margin-bottom: 18px;
+}
+
+.product-buy h1 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+
+.product-buy .product-description,
+.product-buy .delivery-dot {
+  color: var(--muted);
+}
+
+.product-story,
+.product-details-section,
+.maker-strip {
+  border-top-color: var(--hairline);
+}
+
+/* Keep all article and information pages on the same readable measure. */
+.article-page article,
+.info-page > section,
+.editorial-page .journal-list {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.article-page article,
+.info-page article,
+.journal-list > a {
+  color: var(--ink);
+}
+
+.journal-list h2,
+.info-page article h2,
+.article-page article h2,
+.order-summary h2,
+.cart-empty h2 {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -.035em;
+}
+
+.journal-list p,
+.info-page article p,
+.article-page article,
+.cart-note small,
+.order-summary > small {
+  color: var(--muted);
+}
+
+/* Give empty, loading, and status surfaces the same calm frame. */
+.loading-page,
+.cart-loading-page,
+.cart-empty,
+.journal-empty,
+.status-page {
+  background: var(--cream);
+}
+
+.loading-page div,
+.cart-loading-mark {
+  background: #e8e2d6;
+}
+
+@media (max-width: 1050px) {
+  .shop-page .shop-hero,
+  .editorial-page > header,
+  .info-page > header {
+    padding-block: clamp(60px, 10vw, 96px);
+  }
+
+  .product-buy {
+    padding: 42px clamp(20px, 4vw, 48px) 72px;
+  }
+}
+
+@media (max-width: 800px) {
+  .header-actions > .desktop-menu {
+    display: none !important;
+  }
+
+  .mobile-menu {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    height: 65px;
+  }
+
+  .shop-page .shop-hero,
+  .editorial-page > header,
+  .info-page > header {
+    padding: 64px var(--surface-gutter) 52px;
+  }
+
+  .shop-page .shop-hero h1,
+  .editorial-page > header h1,
+  .info-page > header h1 {
+    font-size: clamp(58px, 16vw, 76px);
+  }
+
+  .cart-page {
+    padding: 52px var(--surface-gutter) 96px;
+  }
+
+  .cart-page > header {
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .cart-page > header h1 {
+    font-size: clamp(48px, 14vw, 64px);
+  }
+
+  .section,
+  .product-details-section {
+    padding-inline: var(--surface-gutter);
+  }
+
+  .section-head {
+    gap: 24px;
+    margin-bottom: 36px;
+  }
+
+  .section-head > a,
+  .final-statement > a,
+  .journal-list > a > div:last-child > span {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .product-buy {
+    padding: 34px var(--surface-gutter) 72px;
+  }
+
+  .product-gallery {
+    height: auto;
+    aspect-ratio: auto;
+  }
+
+  .article-page {
+    padding-inline: var(--surface-gutter);
+  }
+
+  .info-page > section {
+    padding-inline: var(--surface-gutter);
+  }
+
+  .journal-list > a {
+    padding-inline: var(--surface-gutter);
+  }
+}
+
+/* The shared header rule above intentionally gives action buttons a common
+   alignment; re-assert the single-menu mobile composition after it. */
+@media (max-width: 800px) {
+  .desktop-menu {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: flex !important;
   }
 }

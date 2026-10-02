@@ -9,6 +9,7 @@ import { useState } from 'react';
 import type { JournalInput } from '@/lib/admin/journal-schema';
 import type { JournalPhoto, JournalLayoutStyle } from '@/lib/journal-layout';
 import { getBrowserSupabase } from '@/lib/supabase/client';
+import { optimizeImage } from '@/lib/image-optimization';
 
 const blank:JournalInput={slug:'',title:'',excerpt:'',body:'',body2:'',body3:'',tag:'Studio',color:'#07566d',published:false,featured:false,layoutStyle:'editorial-flow',photos:[]};
 const slugify=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,160);
@@ -37,20 +38,25 @@ export function JournalEditor({initial}:{initial?:JournalInput}){
     if(!db){setMessage('Supabase is not configured.');return}
     setUploadingIndex(index);setMessage('');
     try{
-      const response=await fetch('/api/admin/media/sign',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({productId:uploadId,fileName:file.name,contentType:file.type,size:file.size,assetType:'journal'})});
+      const optimized=await optimizeImage(file,'journal');
+      const uploadFile=optimized.file;
+      const response=await fetch('/api/admin/media/sign',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({productId:uploadId,fileName:uploadFile.name,contentType:uploadFile.type,size:uploadFile.size,assetType:'journal'})});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Could not prepare upload.');
-      const{error}=await db.storage.from('product-media').uploadToSignedUrl(result.path,result.token,file,{contentType:file.type});
+      const{error}=await db.storage.from('product-media').uploadToSignedUrl(result.path,result.token,uploadFile,{contentType:uploadFile.type});
       if(error)throw error;
       const photo:JournalPhoto={storagePath:result.path,alt:entry.photos[index]?.alt||entry.title||`Journal photo ${index+1}`,caption:entry.photos[index]?.caption||''};
+      const previousPath=entry.photos[index]?.storagePath;
+      const previousPreview=previousPath?previews[previousPath]:undefined;
+      if(previousPreview)URL.revokeObjectURL(previousPreview);
       setEntry(current=>{const photos=[...current.photos];if(index<photos.length)photos[index]=photo;else photos.push(photo);return{...current,photos,coverStoragePath:photos[0]?.storagePath}});
-      setPreviews(current=>({...current,[result.path]:URL.createObjectURL(file)}));
-      setMessage(`Photo ${index+1} uploaded. Save the draft to keep it.`);
+      setPreviews(current=>({...current,[result.path]:URL.createObjectURL(uploadFile)}));
+      setMessage(`Photo ${index+1} uploaded${optimized.optimized?' · resized/compressed to 2K':''}. Save the draft to keep it.`);
     }catch(error){setMessage(error instanceof Error?error.message:'Photo upload failed.')}finally{setUploadingIndex(null)}
   }
 
   function updatePhoto(index:number,patch:Partial<JournalPhoto>){setEntry(current=>({...current,photos:current.photos.map((photo,photoIndex)=>photoIndex===index?{...photo,...patch}:photo)}))}
-  function removePhoto(index:number){setEntry(current=>{const photos=current.photos.filter((_,photoIndex)=>photoIndex!==index);return{...current,photos,coverStoragePath:photos[0]?.storagePath}})}
+  function removePhoto(index:number){const path=entry.photos[index]?.storagePath;const preview=path?previews[path]:undefined;if(preview)URL.revokeObjectURL(preview);setEntry(current=>{const photos=current.photos.filter((_,photoIndex)=>photoIndex!==index);return{...current,photos,coverStoragePath:photos[0]?.storagePath}});if(path)setPreviews(current=>{const next={...current};delete next[path];return next})}
 
   async function save(publish=false){
     if(saving)return;

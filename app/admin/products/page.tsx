@@ -27,7 +27,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         const media = Array.isArray(product.product_media) ? product.product_media : [];
         const hero = media.find(item => item.role === 'hero') || media[0];
         return <div className="admin-product-thumb">
-          {hero?.id ? <img src={`/api/media/${hero.id}`} alt={hero.alt_text || `${product.name} product image`} /> : <span>No image</span>}
+          {hero?.id ? <img src={`/api/media/${hero.id}`} alt={hero.alt_text || `${product.name} product image`} loading="lazy" decoding="async" /> : <span>No image</span>}
         </div>;
       })()}
       <small className={`admin-status status-${product.status}`}>{product.status}</small>
