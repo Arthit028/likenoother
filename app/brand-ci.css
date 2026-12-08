@@ -4440,3 +4440,15 @@ body:not(:has(.admin-page)) {
     display: flex !important;
   }
 }
+
+/* Product colour controls stay circular at every size and breakpoint. */
+.large-swatches button,
+.color-nav button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
